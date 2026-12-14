@@ -15,7 +15,7 @@ import {
   TeamId
 } from '../../../shared/protocol';
 import { PRIMARY_WEAPON_ORDER, PrimaryWeaponId, WEAPONS } from '../../../shared/weapons';
-import { CareerStatsData, getMostPlayedHero } from '../core/CareerStats';
+import { CareerStatsData } from '../core/CareerStats';
 import {
   CROSSHAIR_PRESETS,
   CrosshairStyleId,
@@ -126,7 +126,6 @@ export class HUDManager {
   private readonly crDiffEl = document.getElementById('cr-diff') as HTMLSelectElement;
   private readonly crPrivEl = document.getElementById('cr-priv') as HTMLSelectElement;
   private readonly lobbyStatusEl = document.getElementById('lobby-status')!;
-  private readonly selectedHeroSummaryEl = document.getElementById('selected-hero-summary')!;
   private readonly lobbyHeroGrid = document.getElementById('lobby-hero-cards')!;
   private readonly respawnHeroGrid = document.getElementById('respawn-hero-cards')!;
   private readonly lobbyWeaponGrid = document.getElementById('lobby-weapon-cards')!;
@@ -284,7 +283,7 @@ export class HUDManager {
     this.renderWeaponCards(this.lobbyWeaponGrid);
     this.renderWeaponCards(this.respawnWeaponGrid);
     this.renderHeroInspector(this.selectedHero);
-    this.renderCompactHeroSkills(this.respawnHeroSkillsEl, this.selectedHero, 'สกิลฮีโร่ที่เลือกไว้สำหรับเกิดใหม่');
+    this.renderRespawnSkillsBar(this.selectedHero);
     this.applyActiveHeroHud(this.selectedHero);
     this.applyCrosshairSettings();
     this.initDamageNumberPool();
@@ -334,31 +333,26 @@ export class HUDManager {
 
   private renderHeroCards(container: HTMLElement): void {
     container.innerHTML = '';
-    HERO_ORDER.forEach((id, idx) => {
+    HERO_ORDER.forEach((id) => {
       const h = HEROES[id];
       const card = document.createElement('button');
       card.type = 'button';
       card.className = `hero-card${id === this.selectedHero ? ' selected' : ''}`;
       card.dataset.hero = id;
       card.style.setProperty('--hero-color', h.colorHex);
-      card.title = `${h.name} (${h.role})\nPassive: ${h.passive.name} — ${h.passive.shortDesc}\nQ: ${h.skills.q.name}\nE: ${h.skills.e.name}\nF: ${h.skills.f.name}\nX: ${h.skills.x.name}`;
+      card.title = `${h.name} (${h.role}) • ${h.passive.name}`;
       card.innerHTML = `
         <div class="hc-portrait-wrap">
           <img class="hc-portrait" src="${h.portraitUrl}" alt="${h.name}" />
-          <div class="hc-top-badges">
-            <span class="hc-fkey">F${idx + 1}</span>
-            <span class="hc-diff">${h.difficulty}</span>
-          </div>
         </div>
         <div class="hc-name-bar">
           <span class="hc-name">${h.name}</span>
-          <span class="hc-role">${h.badgeIcon} ${h.roleShort}</span>
+          <span class="hc-role">${h.roleShort}</span>
         </div>
       `;
       card.addEventListener('click', () => this.selectHero(id));
       container.appendChild(card);
     });
-    this.updateHeroSummary();
   }
 
   private renderHeroInspector(heroId: HeroId): void {
@@ -367,15 +361,14 @@ export class HUDManager {
     this.hiPortraitEl.src = h.portraitUrl;
     this.hiPortraitEl.alt = h.name;
     this.hiNameEl.textContent = h.name;
-    this.hiNameEl.style.color = h.colorHex;
+    this.hiNameEl.style.color = '#ffffff';
     this.hiRoleEl.textContent = `${h.badgeIcon} ${h.role}`;
-    this.hiDiffEl.textContent = `ระดับ: ${h.difficulty}`;
+    this.hiDiffEl.textContent = h.difficulty;
     this.hiTaglineEl.textContent = h.tagline;
 
     this.hiPassiveBarEl.innerHTML = `
-      <span class="hi-passive-tag">พาสซีฟติดตัว</span>
-      <span class="hi-passive-ico">${h.passive.icon}</span>
-      <strong class="hi-passive-name">${h.passive.name}:</strong>
+      <span class="hi-passive-tag">พาสซีฟ</span>
+      <strong class="hi-passive-name">${h.passive.name}</strong>
       <span class="hi-passive-desc">${h.passive.shortDesc}</span>
     `;
 
@@ -383,25 +376,37 @@ export class HUDManager {
       const sk = h.skills[slot];
       const isUlt = slot === 'x';
       const cdLabel = isUlt
-        ? 'อัลติเมท 100%'
+        ? 'อัลติ'
         : sk.maxCharges > 1
-          ? `คูลดาวน์ ${sk.cooldownSec} วิ • ${sk.maxCharges} ชาร์จ`
-          : `คูลดาวน์ ${sk.cooldownSec} วิ`;
+          ? `${sk.cooldownSec} วิ ×${sk.maxCharges}`
+          : `${sk.cooldownSec} วิ`;
       return `
-        <div class="hi-skill-card${isUlt ? ' is-ult' : ''}">
+        <div class="hi-skill-card${isUlt ? ' is-ult' : ''}" title="เคล็ดลับ: ${sk.tip}">
           <div class="hi-sk-top">
             <div class="hi-sk-keywrap">
               <span class="hi-sk-key">${sk.keyLabel}</span>
-              <span class="hi-sk-icon">${sk.icon}</span>
+              <span class="hi-sk-name">${sk.name}</span>
             </div>
             <span class="hi-sk-cd">${cdLabel}</span>
           </div>
-          <div class="hi-sk-name">${sk.name}</div>
           <div class="hi-sk-desc">${sk.shortDesc}</div>
-          <div class="hi-sk-tip">💡 ${sk.tip}</div>
         </div>
       `;
     }).join('');
+  }
+
+  private renderRespawnSkillsBar(heroId: HeroId): void {
+    const h = HEROES[heroId];
+    this.respawnHeroSkillsEl.style.setProperty('--hero-color', h.colorHex);
+    this.respawnHeroSkillsEl.innerHTML = `
+      <div class="respawn-skills-strip">
+        ${SKILL_SLOTS.map((slot) => {
+          const sk = h.skills[slot];
+          return `<span class="rs-chip"><kbd>${sk.keyLabel}</kbd> ${sk.hudLabel}</span>`;
+        }).join('')}
+        <span class="rs-passive">พาสซีฟ: ${h.passive.name}</span>
+      </div>
+    `;
   }
 
   private renderCompactHeroSkills(container: HTMLElement, heroId: HeroId, titlePrefix: string): void {
@@ -409,22 +414,22 @@ export class HUDManager {
     container.style.setProperty('--hero-color', h.colorHex);
     container.innerHTML = `
       <div class="mini-skills-head">
-        <span>${titlePrefix}: <strong style="color:${h.colorHex}">${h.name}</strong> (${h.role})</span>
-        <span>กด Q / E / F ใช้สกิล (กดซ้ำทำ Recast) • X อัลติ</span>
+        <span>${titlePrefix} • <strong style="color:${h.colorHex}">${h.name}</strong></span>
+        <span class="mini-skills-role">${h.role}</span>
       </div>
       <div class="mini-passive-row">
         <span class="mini-passive-tag">พาสซีฟ</span>
-        <strong>${h.passive.icon} ${h.passive.name}:</strong>
+        <strong>${h.passive.name}</strong>
         <span>${h.passive.shortDesc}</span>
       </div>
       <div class="mini-skills-grid">
         ${SKILL_SLOTS.map((slot) => {
           const sk = h.skills[slot];
-          const cd = slot === 'x' ? 'อัลติ 100%' : `${sk.cooldownSec}วิ`;
+          const cd = slot === 'x' ? 'อัลติ' : `${sk.cooldownSec} วิ`;
           return `
             <div class="mini-skill-item">
-              <div class="mini-skill-title"><kbd>${sk.keyLabel}</kbd> <span>${sk.icon} ${sk.name}</span></div>
-              <div class="mini-skill-desc">${sk.shortDesc} (${cd})</div>
+              <div class="mini-skill-title"><kbd>${sk.keyLabel}</kbd> <span>${sk.name}</span> <em class="mini-cd">${cd}</em></div>
+              <div class="mini-skill-desc">${sk.shortDesc}</div>
             </div>
           `;
         }).join('')}
@@ -514,19 +519,16 @@ export class HUDManager {
       card.type = 'button';
       card.className = `weapon-card${id === this.selectedPrimary ? ' selected' : ''}`;
       card.dataset.weapon = id;
+      card.title = `${w.name} — ${w.description}`;
       card.innerHTML = `
         <div class="wc-head">
           <span class="wc-name">${w.name}</span>
-          <span class="wc-key">กด ${idx + 1}</span>
+          <span class="wc-key">${idx + 1}</span>
         </div>
         <div class="wc-visual">${this.getWeaponPreviewSvg(id)}</div>
-        <div class="wc-role">${w.roleTag}</div>
-        <div class="wc-desc">${w.description}</div>
-        <div class="wc-stats">
-          <div class="wc-stat-row"><span>ความแรง</span><div class="wc-stat-track"><div class="wc-stat-fill" style="width:${w.uiStats.damage}%"></div></div></div>
-          <div class="wc-stat-row"><span>ยิงไว</span><div class="wc-stat-track"><div class="wc-stat-fill" style="width:${w.uiStats.fireRate}%"></div></div></div>
-          <div class="wc-stat-row"><span>คล่องตัว</span><div class="wc-stat-track"><div class="wc-stat-fill" style="width:${w.uiStats.mobility}%"></div></div></div>
-          <div class="wc-stat-row"><span>ระยะยิง</span><div class="wc-stat-track"><div class="wc-stat-fill" style="width:${w.uiStats.range}%"></div></div></div>
+        <div class="wc-meta-row">
+          <span class="wc-role">${w.roleTag}</span>
+          <span class="wc-mag">${w.magSize} นัด</span>
         </div>
       `;
       card.addEventListener('click', () => this.selectPrimaryWeapon(id));
@@ -542,9 +544,8 @@ export class HUDManager {
         el.classList.toggle('selected', el.dataset.hero === heroId);
       });
     }
-    this.updateHeroSummary();
     this.renderHeroInspector(heroId);
-    this.renderCompactHeroSkills(this.respawnHeroSkillsEl, heroId, 'สกิลฮีโร่ที่เลือกไว้สำหรับเกิดใหม่');
+    this.renderRespawnSkillsBar(heroId);
     this.handlers.onSelectHero(heroId);
   }
 
@@ -593,12 +594,6 @@ export class HUDManager {
     this.crosshairEl.style.setProperty('--ch-scale', String(this.settings.crosshairSize));
     this.shotgunRingEl.style.setProperty('--ch-color', this.settings.crosshairColor);
     this.cacheCrosshairKey = '';
-  }
-
-  private updateHeroSummary(): void {
-    const h = HEROES[this.selectedHero];
-    this.selectedHeroSummaryEl.textContent = `${h.badgeIcon} ${h.name} • ${h.role}`;
-    this.selectedHeroSummaryEl.style.color = h.colorHex;
   }
 
   public selectPrimaryWeapon(weapon: PrimaryWeaponId): void {
@@ -674,6 +669,21 @@ export class HUDManager {
         }
       });
     });
+
+    // Pause navigation tabs (Settings | Hero Skills)
+    const pauseTabs = document.getElementById('pause-tabs');
+    if (pauseTabs) {
+      pauseTabs.querySelectorAll<HTMLButtonElement>('.pause-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.ptab;
+          pauseTabs.querySelectorAll<HTMLButtonElement>('.pause-tab').forEach((b) => {
+            b.classList.toggle('active', b.dataset.ptab === target);
+          });
+          document.getElementById('pause-panel-settings')?.classList.toggle('hidden', target !== 'settings');
+          document.getElementById('pause-panel-skills')?.classList.toggle('hidden', target !== 'skills');
+        });
+      });
+    }
 
     // 1-click invite join button
     this.inviteJoinBtn.addEventListener('click', () => {
@@ -924,27 +934,27 @@ export class HUDManager {
     this.tdmScoreStripEl.classList.toggle('hidden', mode !== 'tdm');
     this.practiceBarEl.classList.toggle('hidden', mode !== 'practice');
     if (mode === 'tdm') {
-      const sideTag = team === 'red' ? ' • คุณอยู่ทีมแดง' : team === 'blue' ? ' • คุณอยู่ทีมน้ำเงิน' : '';
-      this.modeBadgeEl.textContent = `ทีมเดธแมตช์${sideTag}`;
+      const sideTag = team === 'red' ? ' • แดง' : team === 'blue' ? ' • น้ำเงิน' : '';
+      this.modeBadgeEl.textContent = `TDM${sideTag}`;
     } else if (mode === 'practice') {
-      this.modeBadgeEl.textContent = 'สนามฝึกซ้อม (ยิงเป้า & ลองสกิล)';
+      this.modeBadgeEl.textContent = 'ฝึกซ้อม';
     } else {
-      this.modeBadgeEl.textContent = 'ฟรีฟอร์ออล (เดี่ยว)';
+      this.modeBadgeEl.textContent = 'FFA';
     }
   }
 
   public renderCareerStats(stats: CareerStatsData): void {
+    if (stats.matchesPlayed === 0 && stats.totalKills === 0) {
+      this.careerStatsStripEl.innerHTML = '';
+      this.careerStatsStripEl.classList.add('hidden');
+      return;
+    }
+    this.careerStatsStripEl.classList.remove('hidden');
     const kd = stats.totalDeaths === 0 ? stats.totalKills.toFixed(2) : (stats.totalKills / stats.totalDeaths).toFixed(2);
-    const hsPct = stats.totalShotsHit > 0 ? Math.round((stats.totalHeadshots / stats.totalShotsHit) * 100) : 0;
-    const topHero = HEROES[getMostPlayedHero(stats)];
     this.careerStatsStripEl.innerHTML = `
-      <span class="cs-pill">แมตช์ <strong>${stats.matchesPlayed}</strong></span>
-      <span class="cs-pill">ชนะ <strong>${stats.wins}</strong></span>
-      <span class="cs-pill">คิลสะสม <strong>${stats.totalKills}</strong></span>
+      <span class="cs-pill">คิล <strong>${stats.totalKills}</strong></span>
       <span class="cs-pill">K/D <strong>${kd}</strong></span>
-      <span class="cs-pill">เฮดช็อต <strong>${hsPct}%</strong></span>
-      <span class="cs-pill">สตรีคสูงสุด <strong>${stats.bestKillstreak}</strong></span>
-      <span class="cs-pill">ฮีโร่ถนัด <strong style="color:${topHero.colorHex}">${topHero.name}</strong></span>
+      <span class="cs-pill">ชนะ <strong>${stats.wins}</strong></span>
     `;
   }
 
@@ -1061,7 +1071,7 @@ export class HUDManager {
     window.history.replaceState({}, '', url.toString());
   }
 
-  public showLobby(statusMsg = 'พร้อมเชื่อมต่อ • เซิร์ฟเวอร์ Cloudflare Edge ความหน่วงต่ำ'): void {
+  public showLobby(statusMsg = 'พร้อมออกรบ'): void {
     this.lobbyOverlay.classList.remove('hidden');
     this.pauseOverlay.classList.add('hidden');
     this.respawnOverlay.classList.add('hidden');

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>IRONYARD HEROES — เกมยิงฮีโร่ 3D ออนไลน์</title>
-    <meta name="theme-color" content="#090e1a" />
+    <meta name="theme-color" content="#070b14" />
     <meta name="description" content="เกมยิงฮีโร่ 3D FPS ออนไลน์ 5 ฮีโร่ 20 สกิล เล่นฟรีทันทีบนเบราว์เซอร์" />
     <meta property="og:title" content="IRONYARD HEROES — เกมยิงฮีโร่ 3D ออนไลน์" />
     <meta property="og:description" content="5 ฮีโร่ 20 สกิล • เดี่ยว FFA • ทีมเดธแมตช์ • สนามฝึกซ้อม เล่นทันทีบน Cloudflare Edge" />
@@ -18,7 +18,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Kanit:wght@600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Kanit:wght@500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/src/style.css" />
@@ -52,30 +52,28 @@
           <circle cx="500" cy="445" r="2.2" fill="#0f172a" />
           <circle cx="500" cy="500" r="1.8" fill="#ef4444" />
         </svg>
-        <div class="scope-tag">AWP • กล้องซูม 4.0x</div>
+        <div class="scope-tag">AWP • 4.0x</div>
       </div>
 
-      <!-- เอฟเฟกต์หน้าจอ: แฟลช, EMP, ล่าเงา, ล่องหน, ควัน, โอเวอร์ไดรฟ์, เส้นสปีด -->
+      <!-- เอฟเฟกต์สถานะหน้าจอ -->
       <div id="flash-overlay"></div>
       <div id="emp-overlay" class="hidden">
         <div class="emp-banner">⚡ โดนคลื่น EMP • สกิลถูกใบ้ชั่วคราว</div>
       </div>
       <div id="phantom-overlay" class="hidden"></div>
       <div id="cloak-overlay" class="hidden">
-        <div class="cloak-banner">◌ กำลังล่องหน — ศัตรูมองไม่เห็นและไม่ได้ยินเสียงฝีเท้า</div>
+        <div class="cloak-banner">◌ กำลังล่องหน</div>
       </div>
       <div id="smoke-overlay" class="hidden"></div>
       <div id="overdrive-overlay" class="hidden"></div>
       <div id="speed-lines" class="hidden"></div>
 
-      <!-- เอฟเฟกต์รับดาเมจ & ทิศทางกระสุน -->
+      <!-- รับดาเมจ & ตัวเลขดาเมจลอย -->
       <div id="damage-vignette"></div>
       <div id="damage-indicator-container"></div>
-
-      <!-- ตัวเลขดาเมจเด้ง 3D -->
       <div id="damage-numbers-layer"></div>
 
-      <!-- แบนเนอร์ประกาศ Multi-Kill / Killstreak -->
+      <!-- ประกาศ Multi-Kill / Streak -->
       <div id="streak-banner" class="hidden">
         <span id="streak-banner-title">ดับเบิลคิล!</span>
         <span id="streak-banner-sub">สังหารต่อเนื่อง 2 ศพ</span>
@@ -83,60 +81,58 @@
 
       <!-- แถบรีโหลดกระสุน -->
       <div id="reload-banner" class="hidden">
-        <span id="reload-label">กำลังบรรจุกระสุน</span>
+        <span id="reload-label">บรรจุกระสุน</span>
         <div id="reload-bar-track"><div id="reload-bar-fill"></div></div>
       </div>
 
-      <!-- แถบสถานะบัฟที่กำลังทำงาน -->
+      <!-- แถบสถานะบัฟ -->
       <div id="buff-strip" class="hidden"></div>
 
-      <!-- ปุ่มคลิกกลับมาเล็ง (กรณีเบราว์เซอร์ปลดเมาส์หลังเกิดใหม่) -->
+      <!-- คลิกกลับมาเล็ง -->
       <div id="click-resume-hint" class="hidden">
         <span>คลิกที่หน้าจอเพื่อกลับมาเล็ง</span>
       </div>
 
-      <!-- แจ้งเตือนช่วยสลับเป็นโหมดคอมสเปคกากทันทีเมื่อ FPS ต่ำ -->
+      <!-- แจ้งเตือนช่วยสลับเป็นโหมดสเปคกากเมื่อ FPS ต่ำ -->
       <div id="low-fps-toast" class="hidden">
-        <span>⚡ เครื่องกระตุกใช่ไหม? กด <kbd>F9</kbd> หรือ</span>
-        <button type="button" id="low-fps-enable-btn" class="mini-btn accent">เปิดโหมดสเปคกาก (ลื่นทันที)</button>
+        <span>⚡ เฟรมเรตต่ำ</span>
+        <button type="button" id="low-fps-enable-btn" class="mini-btn accent">เปิดโหมดสเปคกาก (F9)</button>
         <button type="button" id="low-fps-close-btn" class="low-fps-x" title="ปิด">✕</button>
       </div>
 
-      <!-- ================= HUD ระหว่างเล่นเกม ================= -->
+      <!-- ================= HUD ระหว่างเล่นเกม (โปร่ง ชัด ไร้สิ่งรบกวน) ================= -->
       <div id="hud" class="hidden">
-        <!-- ซ้ายบน: เรดาร์มินิแมพ + สถานะห้อง -->
+        <!-- ซ้ายบน: เรดาร์ + แถบข้อมูลกระชับบรรทัดเดียว -->
         <div id="radar-wrapper">
           <div id="radar-ring">
-            <canvas id="radar-canvas" width="184" height="184"></canvas>
+            <canvas id="radar-canvas" width="176" height="176"></canvas>
           </div>
           <div id="perf-readout">
             <span id="fps-counter">60 FPS</span>
-            <span class="perf-sep">•</span>
-            <span id="zone-readout">ใจกลางสนาม</span>
-          </div>
-          <div id="room-pill">
-            <span>ห้อง <strong id="hud-room-code">------</strong></span>
-            <span class="perf-sep">•</span>
+            <span class="perf-sep">·</span>
             <span id="hud-ping">18 ms</span>
+            <span class="perf-sep">·</span>
+            <span id="zone-readout">ใจกลางสนาม</span>
+            <span class="hidden" id="hud-room-code">------</span>
           </div>
         </div>
 
-        <!-- กลางบน: แถบโหมดเกม คะแนน และนาฬิกานับถอยหลัง -->
+        <!-- กลางบน: สกอร์บอร์ดกะทัดรัด -->
         <div id="match-header">
-          <div class="ffa-badge" id="mode-badge">ฟรีฟอร์ออล (เดี่ยว)</div>
-          <div class="ffa-score-strip" id="ffa-score-strip">
-            <span class="ffa-rank" id="ffa-rank">อันดับ #1</span>
-            <span class="ffa-sep">|</span>
-            <span class="ffa-you">คุณ: <strong id="ffa-you-kills">0</strong></span>
-            <span class="ffa-sep">|</span>
-            <span class="ffa-leader">ผู้นำ: <strong id="ffa-leader-kills">0</strong> / <span id="ffa-goal">25</span></span>
-            <div id="match-timer">05:00</div>
-          </div>
-          <div class="tdm-score-strip hidden" id="tdm-score-strip">
-            <span class="tdm-side tdm-red">ทีมแดง <strong id="tdm-red-score">0</strong></span>
-            <div class="tdm-timer-box" id="tdm-match-timer">05:00</div>
-            <span class="tdm-side tdm-blue"><strong id="tdm-blue-score">0</strong> ทีมน้ำเงิน</span>
-            <span class="tdm-goal-pill">เป้า <span id="tdm-goal">40</span></span>
+          <div class="match-top-line">
+            <span class="ffa-badge" id="mode-badge">ฟรีฟอร์ออล</span>
+            <div class="ffa-score-strip" id="ffa-score-strip">
+              <span class="ffa-rank" id="ffa-rank">#1</span>
+              <span class="ffa-you">คุณ <strong id="ffa-you-kills">0</strong></span>
+              <span class="ffa-leader">ผู้นำ <strong id="ffa-leader-kills">0</strong>/<span id="ffa-goal">25</span></span>
+              <div id="match-timer">05:00</div>
+            </div>
+            <div class="tdm-score-strip hidden" id="tdm-score-strip">
+              <span class="tdm-side tdm-red">แดง <strong id="tdm-red-score">0</strong></span>
+              <div class="tdm-timer-box" id="tdm-match-timer">05:00</div>
+              <span class="tdm-side tdm-blue"><strong id="tdm-blue-score">0</strong> น้ำเงิน</span>
+              <span class="tdm-goal-pill">/<span id="tdm-goal">40</span></span>
+            </div>
           </div>
           <div class="ffa-progress-track">
             <div class="ffa-progress-leader" id="ffa-leader-bar"></div>
@@ -144,28 +140,26 @@
           </div>
         </div>
 
-        <!-- แถบคีย์ลัดโหมดฝึกซ้อม -->
+        <!-- แถบคีย์ลัดสนามฝึกซ้อม -->
         <div id="practice-bar" class="hidden">
-          <span class="prac-title">🎯 คีย์ลัดสนามฝึกซ้อม</span>
-          <span class="prac-key"><kbd>F1–F5</kbd> สลับฮีโร่ทันที</span>
-          <span class="prac-key"><kbd>F6</kbd> รีเซ็ตคูลดาวน์สกิล</span>
-          <span class="prac-key"><kbd>F7</kbd> เติมอัลติ 100%</span>
-          <span class="prac-key"><kbd>F8</kbd> สลับปืนหลัก</span>
+          <span class="prac-key"><kbd>F1–F5</kbd> เปลี่ยนฮีโร่</span>
+          <span class="prac-key"><kbd>F6</kbd> รีคูลดาวน์</span>
+          <span class="prac-key"><kbd>F7</kbd> อัลติเต็ม</span>
+          <span class="prac-key"><kbd>F8</kbd> เปลี่ยนปืน</span>
         </div>
 
-        <!-- แชทในเกม & ข้อความด่วน -->
+        <!-- แชทในเกม -->
         <div id="chat-container">
           <div id="chat-messages"></div>
           <div id="chat-input-wrap" class="hidden">
             <div class="quick-callouts" id="quick-callouts">
-              <button type="button" class="callout-btn" data-text="GG เก่งมาก!">GG เก่งมาก!</button>
-              <button type="button" class="callout-btn" data-text="ยิงสวยมาก!">ยิงสวยมาก!</button>
+              <button type="button" class="callout-btn" data-text="GG!">GG!</button>
+              <button type="button" class="callout-btn" data-text="ยิงสวยมาก!">ยิงสวย!</button>
               <button type="button" class="callout-btn" data-text="อัลติพร้อมแล้ว!">อัลติพร้อม!</button>
               <button type="button" class="callout-btn" data-text="บุกกลางเลย!">บุกกลาง!</button>
-              <button type="button" class="callout-btn" data-text="ระวังตลบหลัง!">ระวังหลัง!</button>
             </div>
             <div class="chat-form-row">
-              <input type="text" id="chat-input" maxlength="120" placeholder="พิมพ์ข้อความแล้วกด Enter (Esc ปิด)..." />
+              <input type="text" id="chat-input" maxlength="120" placeholder="พิมพ์ข้อความแล้วกด Enter..." />
               <button type="button" id="chat-send-btn" class="mini-btn">ส่ง</button>
             </div>
           </div>
@@ -174,7 +168,7 @@
         <!-- ขวาบน: Kill Feed -->
         <div id="kill-feed"></div>
 
-        <!-- กลางจอ: เป้าเล็ง + ฮิตมาร์คเกอร์ + ประกาศคิล -->
+        <!-- กลางจอ: เป้าเล็ง + ฮิตมาร์คเกอร์ -->
         <div id="crosshair-container">
           <div id="crosshair" data-style="classic">
             <span class="ch-line ch-top" id="ch-top"></span>
@@ -196,38 +190,28 @@
           </div>
         </div>
 
-        <!-- ซ้ายล่าง: ข้อมูลฮีโร่ + เลือด & เกราะ -->
+        <!-- ซ้ายล่าง: ฮีโร่ + เลือด & เกราะแบบกระชับคมชัด -->
         <div id="vitals-panel">
-          <div class="hero-hud-badge">
-            <img id="hud-hero-img" src="/heroes/vanguard.jpg" alt="" />
+          <img id="hud-hero-img" src="/heroes/vanguard.jpg" alt="" />
+          <div class="vitals-body">
             <div class="hero-hud-meta">
-              <div id="hud-hero-name">VANGUARD</div>
-              <div id="hud-hero-role">จู่โจมความเร็วสูง</div>
+              <span id="hud-hero-name">VANGUARD</span>
+              <span id="hud-hero-role" class="hidden">จู่โจม</span>
             </div>
-          </div>
-          <div class="vital-row">
-            <div class="vital-icon vital-hp-icon">+</div>
-            <div class="vital-meta">
-              <div class="vital-header">
-                <span class="vital-label">เลือด (HP)</span>
-                <span class="vital-num" id="hp-value">100</span>
+            <div class="vital-bars-stack">
+              <div class="vital-inline">
+                <span class="vital-num hp-num" id="hp-value">100</span>
+                <div class="vital-track"><div class="vital-fill hp-fill" id="hp-bar"></div></div>
               </div>
-              <div class="vital-track"><div class="vital-fill hp-fill" id="hp-bar"></div></div>
-            </div>
-          </div>
-          <div class="vital-row">
-            <div class="vital-icon vital-armor-icon">◈</div>
-            <div class="vital-meta">
-              <div class="vital-header">
-                <span class="vital-label">เกราะ (ARMOR)</span>
-                <span class="vital-num" id="armor-value">50</span>
+              <div class="vital-inline armor-inline">
+                <span class="vital-num armor-num" id="armor-value">50</span>
+                <div class="vital-track slim"><div class="vital-fill armor-fill" id="armor-bar"></div></div>
               </div>
-              <div class="vital-track"><div class="vital-fill armor-fill" id="armor-bar"></div></div>
             </div>
           </div>
         </div>
 
-        <!-- กลางล่าง: แถบสกิลฮีโร่ 4 ช่อง ([Q] [E] [F] + วงกลมอัลติ [X]) -->
+        <!-- กลางล่าง: แถบสกิล 4 ช่อง -->
         <div id="ability-bar">
           <div class="skill-slot" id="skill-q">
             <span class="skill-key">Q</span>
@@ -235,21 +219,21 @@
             <span class="skill-name" id="skill-q-name">พุ่งหลบ</span>
             <span class="skill-charges hidden" id="skill-q-charges">2</span>
             <span class="skill-recast-badge hidden" id="skill-q-recast">กดซ้ำ</span>
-            <div class="skill-cd-mask hidden" id="skill-q-cd">7s</div>
+            <div class="skill-cd-mask hidden" id="skill-q-cd">7</div>
           </div>
           <div class="skill-slot" id="skill-e">
             <span class="skill-key">E</span>
             <span class="skill-icon" id="skill-e-icon">✦</span>
             <span class="skill-name" id="skill-e-name">แฟลช</span>
             <span class="skill-recast-badge hidden" id="skill-e-recast">กดซ้ำ</span>
-            <div class="skill-cd-mask hidden" id="skill-e-cd">14s</div>
+            <div class="skill-cd-mask hidden" id="skill-e-cd">14</div>
           </div>
           <div class="skill-slot" id="skill-f">
             <span class="skill-key">F</span>
             <span class="skill-icon" id="skill-f-icon">▲</span>
             <span class="skill-name" id="skill-f-name">เร่งสปีด</span>
             <span class="skill-recast-badge hidden" id="skill-f-recast">กดซ้ำ</span>
-            <div class="skill-cd-mask hidden" id="skill-f-cd">16s</div>
+            <div class="skill-cd-mask hidden" id="skill-f-cd">16</div>
           </div>
           <div class="ult-slot" id="skill-x">
             <svg class="ult-ring-svg" viewBox="0 0 64 64" aria-hidden="true">
@@ -262,7 +246,7 @@
           </div>
         </div>
 
-        <!-- ขวาล่าง: จำนวนกระสุน & ช่องอาวุธ -->
+        <!-- ขวาล่าง: กระสุน & ช่องอาวุธสะอาดตา -->
         <div id="weapon-panel">
           <div id="ammo-readout">
             <span id="weapon-name-tag">M4A1</span>
@@ -286,13 +270,6 @@
               <span class="slot-name">มีด</span>
             </div>
           </div>
-          <div class="hud-micro-hints">
-            <span><kbd>V</kbd> ฟันด่วน</span>
-            <span><kbd>C</kbd> สไลด์</span>
-            <span><kbd>Enter</kbd> แชท</span>
-            <span><kbd>Tab</kbd> คะแนน</span>
-            <span><kbd>Esc</kbd> พัก/ดูสกิล</span>
-          </div>
         </div>
       </div>
 
@@ -300,16 +277,16 @@
       <div id="scoreboard-overlay" class="hidden">
         <div class="scoreboard-card">
           <div class="sb-header">
-            <span class="sb-title">ตารางคะแนนสนามรบ IRONYARD</span>
-            <span class="sb-meta" id="sb-meta">ห้อง ---- • 05:00 • เป้า 25</span>
+            <span class="sb-title">ตารางคะแนน</span>
+            <span class="sb-meta" id="sb-meta">ห้อง ---- • 05:00</span>
           </div>
           <table class="sb-table">
             <thead>
               <tr>
-                <th>อันดับ</th>
+                <th>#</th>
                 <th>ผู้เล่น</th>
                 <th>ฮีโร่</th>
-                <th>อาวุธ</th>
+                <th>ปืน</th>
                 <th>คิล</th>
                 <th>ตาย</th>
                 <th>K/D</th>
@@ -321,375 +298,313 @@
         </div>
       </div>
 
-      <!-- ================= หน้าล็อบบี้หลัก (ออกแบบใหม่ สะอาดตา ภาษาไทย 100%) ================= -->
+      <!-- ================= หน้าล็อบบี้ใหม่ (Clean 2-Column Single Viewport) ================= -->
       <div id="lobby-overlay" class="modal-overlay">
         <div class="lobby-shell">
-          <!-- แถบหัวด้านบน: โลโก้ + แท็บเมนู 3 หน้า + ชื่อผู้เล่น -->
+          <!-- แถบบนเดียวครบทุกอย่าง สะอาด ไม่มีขยะ -->
           <header class="lobby-topbar">
             <div class="brand-cluster">
               <img src="/icon-192.png" alt="IRONYARD HEROES" class="brand-logo-img" />
-              <div>
-                <div class="brand-title-row">
-                  <h1 class="game-title">IRONYARD HEROES</h1>
-                  <span class="live-dot-pill"><span class="live-dot"></span>ออนไลน์</span>
-                </div>
-                <p class="game-subtitle">เกมยิงฮีโร่ 3D ความเร็วสูง • 5 ฮีโร่ 20 สกิล + พาสซีฟ • เล่นทันทีบนเบราว์เซอร์</p>
-              </div>
+              <h1 class="game-title">IRONYARD<span>HEROES</span></h1>
             </div>
 
             <nav class="lobby-tabs" id="lobby-tabs" role="tablist">
-              <button type="button" class="lobby-tab active" data-tab="play" role="tab">
-                <span class="tab-ico">⚔️</span>
-                <span>ฮีโร่ &amp; ออกรบ</span>
-              </button>
+              <button type="button" class="lobby-tab active" data-tab="play" role="tab">ออกรบ</button>
               <button type="button" class="lobby-tab" data-tab="rooms" role="tab">
-                <span class="tab-ico">🌐</span>
-                <span>ห้องเล่น &amp; สร้างห้อง</span>
+                ห้องเพื่อน
                 <span class="tab-badge hidden" id="rooms-count-badge">0</span>
               </button>
-              <button type="button" class="lobby-tab" data-tab="guide" role="tab">
-                <span class="tab-ico">📖</span>
-                <span>วิธีเล่น &amp; คีย์ลัด</span>
-              </button>
+              <button type="button" class="lobby-tab" data-tab="guide" role="tab">ปุ่มควบคุม</button>
             </nav>
 
-            <div class="player-callsign-box">
-              <label for="nickname-input">ชื่อผู้เล่น</label>
-              <input type="text" id="nickname-input" maxlength="16" placeholder="ตั้งชื่อของคุณ..." />
-            </div>
-          </header>
-
-          <!-- แถบสถิติผู้เล่น + ตัวเลือกกราฟิก 1 คลิก + แบนเนอร์เชิญเข้าห้อง -->
-          <div class="lobby-subbar">
-            <div class="career-stats-strip" id="career-stats-strip"></div>
-            <div class="lobby-subbar-right">
-              <div class="lobby-perf-pill" id="lobby-perf-group" title="ปรับระดับกราฟิกให้ลื่นตามสเปคคอมของคุณ">
-                <span class="lp-label">กราฟิก:</span>
+            <div class="topbar-right">
+              <div class="lobby-perf-pill" id="lobby-perf-group" title="ปรับความลื่นตามสเปคคอม">
                 <button type="button" class="lp-btn" data-val="high">สูง</button>
                 <button type="button" class="lp-btn" data-val="low">กลาง</button>
                 <button type="button" class="lp-btn lp-potato" data-val="potato">⚡ สเปคกาก</button>
               </div>
-              <div class="invite-banner hidden" id="invite-banner">
-                <span>📩 คุณได้รับเชิญเข้าห้อง <strong id="invite-room-code">------</strong></span>
-                <button type="button" id="invite-join-btn" class="mini-btn accent">เข้าร่วมห้องนี้เลย</button>
-              </div>
+              <input type="text" id="nickname-input" class="nick-input" maxlength="16" placeholder="ชื่อผู้เล่น..." aria-label="ชื่อผู้เล่น" />
             </div>
+          </header>
+
+          <!-- แบนเนอร์เชิญเข้าห้อง (แสดงเฉพาะเมื่อเปิดจากลิงก์เพื่อน) -->
+          <div class="invite-banner hidden" id="invite-banner">
+            <span>ได้รับเชิญเข้าห้อง <strong id="invite-room-code">------</strong></span>
+            <button type="button" id="invite-join-btn" class="mini-btn accent">เข้าร่วมทันที</button>
           </div>
 
-          <!-- ===== แท็บ 1: เลือกฮีโร่ + คำอธิบายสกิลละเอียด + เลือกปืน ===== -->
-          <section class="lobby-tab-panel" id="tab-panel-play">
-            <div class="section-head">
-              <div class="section-title">
-                <span class="step-num">1</span>
-                <span>เลือกฮีโร่ของคุณ</span>
-                <span class="section-sub">คลิกการ์ดเพื่อดูรายละเอียดสกิลทั้ง 4 ท่า</span>
-              </div>
-              <div class="selected-hero-pill" id="selected-hero-summary">VANGUARD • จู่โจมความเร็วสูง</div>
-            </div>
-
-            <!-- การ์ดฮีโร่ 5 ตัว -->
-            <div class="hero-cards-grid" id="lobby-hero-cards"></div>
-
-            <!-- แผงอธิบายสกิลละเอียดของฮีโร่ที่เลือก -->
-            <div class="hero-inspector" id="hero-inspector">
-              <div class="hi-header">
-                <div class="hi-identity">
+          <!-- ===== แท็บ 1: ออกรบ (2 คอลัมน์เต็มหน้าจอ ไม่ต้องเลื่อน!) ===== -->
+          <section class="lobby-tab-panel play-stage" id="tab-panel-play">
+            <div class="play-split" id="hero-inspector">
+              <!-- ซ้าย: สปอตไลต์ฮีโร่ + ตัวเลือก 5 ฮีโร่ -->
+              <div class="hero-stage-col">
+                <div class="hero-spotlight">
                   <img id="hi-portrait" class="hi-portrait" src="/heroes/vanguard.jpg" alt="" />
-                  <div>
-                    <div class="hi-name-row">
-                      <h2 id="hi-name">VANGUARD</h2>
-                      <span class="hi-role-badge" id="hi-role">จู่โจมความเร็วสูง</span>
+                  <div class="hi-spotlight-fade"></div>
+                  <div class="hi-spotlight-meta">
+                    <div class="hi-badges">
+                      <span class="hi-role-badge" id="hi-role">จู่โจม</span>
                       <span class="hi-diff-badge" id="hi-diff">เล่นง่าย</span>
                     </div>
+                    <h2 id="hi-name">VANGUARD</h2>
                     <p class="hi-tagline" id="hi-tagline"></p>
                   </div>
                 </div>
-                <div class="hi-key-legend">กดปุ่ม <kbd>Q</kbd> <kbd>E</kbd> <kbd>F</kbd> ใช้สกิล (กดซ้ำทำคอมโบ Recast) • <kbd>X</kbd> อัลติ</div>
+                <div class="hero-cards-grid" id="lobby-hero-cards"></div>
               </div>
-              <div class="hi-passive-bar" id="hi-passive-bar"></div>
-              <div class="hi-skills-grid" id="hi-skills-grid"></div>
-            </div>
 
-            <!-- การ์ดเลือกปืนหลัก 4 กระบอก -->
-            <div class="section-head weapon-head">
-              <div class="section-title">
-                <span class="step-num">2</span>
-                <span>เลือกปืนหลัก</span>
-                <span class="section-sub">ปืนพก P250 และมีดยุทธวิธีติดตัวทุกฮีโร่</span>
+              <!-- ขวา: พาสซีฟ + 4 สกิล 2x2 + เลือกปืนหลัก 4 กระบอก -->
+              <div class="loadout-stage-col">
+                <div class="stage-block">
+                  <div class="block-label">สกิลประจำฮีโร่</div>
+                  <div class="hi-passive-bar" id="hi-passive-bar"></div>
+                  <div class="hi-skills-grid" id="hi-skills-grid"></div>
+                </div>
+
+                <div class="stage-block">
+                  <div class="block-head">
+                    <span class="block-label">ปืนหลัก</span>
+                    <span class="block-hint">กด <kbd>1</kbd>–<kbd>4</kbd> • พก P250 และมีดติดตัว</span>
+                  </div>
+                  <div class="weapon-cards-grid" id="lobby-weapon-cards"></div>
+                </div>
               </div>
-              <div class="section-hotkey-hint">คีย์ลัดเปลี่ยนปืน: <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></div>
             </div>
-            <div class="weapon-cards-grid" id="lobby-weapon-cards"></div>
           </section>
 
-          <!-- ===== แท็บ 2: รายการห้องที่เปิดอยู่ & สร้างห้องกำหนดเอง ===== -->
+          <!-- ===== แท็บ 2: ห้องเล่น & สร้างห้อง ===== -->
           <section class="lobby-tab-panel hidden" id="tab-panel-rooms">
             <div class="rooms-layout">
               <div class="rooms-card">
                 <div class="rooms-card-head">
-                  <div>
-                    <h3>🌐 รายการห้องสาธารณะที่กำลังเล่น</h3>
-                    <p>คลิก "เข้าร่วม" เพื่อเข้าไปดวลกับเพื่อนหรือผู้เล่นคนอื่นได้ทันที</p>
-                  </div>
+                  <h3>ห้องสาธารณะ</h3>
                   <button type="button" id="refresh-rooms-btn" class="secondary-btn compact">↻ รีเฟรช</button>
                 </div>
                 <div class="room-browser-list" id="room-browser-list">
-                  <div class="rb-empty">กำลังค้นหาห้องบนเซิร์ฟเวอร์...</div>
+                  <div class="rb-empty">กำลังโหลดรายการห้อง...</div>
                 </div>
               </div>
 
               <div class="rooms-card">
                 <div class="rooms-card-head">
-                  <div>
-                    <h3>🛠️ สร้างห้องกำหนดเอง / เข้าด้วยรหัส</h3>
-                    <p>เว้นช่องรหัสว่างเพื่อสุ่มสร้างห้องใหม่ หรือใส่รหัสห้องของเพื่อนเพื่อเข้าร่วม</p>
-                  </div>
+                  <h3>สร้างห้อง / เข้าด้วยรหัส</h3>
                 </div>
-
                 <div class="custom-room-form">
                   <div class="field-group">
-                    <label for="room-input">รหัสห้อง (ถ้ามี)</label>
-                    <input type="text" id="room-input" maxlength="16" placeholder="เว้นว่างเพื่อสร้างห้องใหม่ หรือใส่รหัส เช่น YARD7K" />
+                    <label for="room-input">รหัสห้อง (เว้นว่าง = สุ่มห้องใหม่)</label>
+                    <input type="text" id="room-input" maxlength="16" placeholder="เช่น YARD7K" />
                   </div>
-
                   <div class="cr-controls">
                     <label class="cr-item">
-                      <span>โหมดเกม</span>
+                      <span>โหมด</span>
                       <select id="cr-mode">
-                        <option value="ffa">ฟรีฟอร์ออล (เดี่ยว)</option>
-                        <option value="tdm">ทีมเดธแมตช์ (แดง/น้ำเงิน)</option>
+                        <option value="ffa">เดี่ยว FFA</option>
+                        <option value="tdm">ทีม TDM</option>
                       </select>
                     </label>
                     <label class="cr-item">
-                      <span>เป้าหมายคิล</span>
+                      <span>เป้าคิล</span>
                       <select id="cr-goal">
-                        <option value="15">15 คิล (จบไว)</option>
-                        <option value="25" selected>25 คิล (มาตรฐาน)</option>
-                        <option value="40">40 คิล (มันส์ยาว)</option>
+                        <option value="15">15 คิล</option>
+                        <option value="25" selected>25 คิล</option>
+                        <option value="40">40 คิล</option>
                       </select>
                     </label>
                     <label class="cr-item">
-                      <span>บอทเติมห้อง</span>
+                      <span>บอท</span>
                       <select id="cr-bots">
-                        <option value="1" selected>เปิด (เติมครบ 8 ตัว)</option>
-                        <option value="0">ปิด (เฉพาะคนจริง)</option>
+                        <option value="1" selected>เปิด (ครบ 8)</option>
+                        <option value="0">ปิด</option>
                       </select>
                     </label>
                     <label class="cr-item">
                       <span>ความเก่งบอท</span>
                       <select id="cr-diff">
-                        <option value="easy">ง่าย (ฝึกยิง)</option>
-                        <option value="normal" selected>ปกติ (สมดุล)</option>
-                        <option value="hard">โหด (ท้าทาย)</option>
+                        <option value="easy">ง่าย</option>
+                        <option value="normal" selected>ปกติ</option>
+                        <option value="hard">โหด</option>
                       </select>
                     </label>
                     <label class="cr-item">
-                      <span>การมองเห็นห้อง</span>
+                      <span>ความเป็นส่วนตัว</span>
                       <select id="cr-priv">
-                        <option value="0" selected>สาธารณะ (แสดงในรายการ)</option>
-                        <option value="1">ส่วนตัว (เข้าด้วยรหัสเท่านั้น)</option>
+                        <option value="0" selected>สาธารณะ</option>
+                        <option value="1">ส่วนตัว</option>
                       </select>
                     </label>
                   </div>
-
-                  <button type="button" id="join-room-btn" class="primary-cta room-go-btn">
-                    🚀 สร้าง / เข้าร่วมห้องนี้ทันที
-                  </button>
+                  <button type="button" id="join-room-btn" class="primary-cta room-go-btn">เข้าห้องเลย</button>
                 </div>
               </div>
             </div>
           </section>
 
-          <!-- ===== แท็บ 3: คู่มือการเล่น & ปุ่มควบคุมครบชุด ===== -->
+          <!-- ===== แท็บ 3: ปุ่มควบคุม (กระชับ อ่านจบใน 5 วิ) ===== -->
           <section class="lobby-tab-panel hidden" id="tab-panel-guide">
             <div class="guide-grid">
               <div class="guide-card">
-                <h3>🎮 ปุ่มควบคุมทั้งหมด</h3>
+                <h3>ปุ่มควบคุม</h3>
                 <div class="keybind-list">
-                  <div class="kb-row"><span class="kb-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>เดินหน้า / ถอยหลัง / สเตรฟซ้าย-ขวา</span></div>
-                  <div class="kb-row"><span class="kb-keys"><kbd>Space</kbd> / <kbd>Shift</kbd></span><span>กระโดด / วิ่งสปรินต์</span></div>
-                  <div class="kb-row"><span class="kb-keys"><kbd>C</kbd></span><span>ย่อตัว (กดขณะวิ่งสปรินต์ = <strong>พุ่งสไลด์!</strong>)</span></div>
-                  <div class="kb-row"><span class="kb-keys"><kbd>คลิกซ้าย</kbd> / <kbd>คลิกขวา</kbd></span><span>ยิงปืน / เล็งศูนย์หรือสโคป (ADS)</span></div>
-                  <div class="kb-row"><span class="kb-keys"><kbd>R</kbd> / <kbd>V</kbd> / <kbd>T</kbd></span><span>รีโหลดกระสุน / ฟันมีดด่วน / ควงตรวจดูปืน</span></div>
-                  <div class="kb-row"><span class="kb-keys"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> / <kbd>ลูกกลิ้ง</kbd></span><span>สลับปืนหลัก • ปืนพก • มีด (วิ่งไว +18%)</span></div>
-                  <div class="kb-row"><span class="kb-keys"><kbd>Q</kbd><kbd>E</kbd><kbd>F</kbd> / <kbd>X</kbd></span><span>ใช้สกิลประจำฮีโร่ / ปล่อยอัลติเมทเมื่อครบ 100%</span></div>
-                  <div class="kb-row"><span class="kb-keys"><kbd>Enter</kbd> / <kbd>Tab</kbd> / <kbd>Esc</kbd></span><span>เปิดแชท • ดูตารางคะแนน • พักเกม &amp; ตั้งค่า</span></div>
+                  <div class="kb-row"><span class="kb-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>เดิน</span></div>
+                  <div class="kb-row"><span class="kb-keys"><kbd>Shift</kbd> / <kbd>Space</kbd></span><span>วิ่ง / กระโดด</span></div>
+                  <div class="kb-row"><span class="kb-keys"><kbd>C</kbd></span><span>ย่อตัว (กดขณะวิ่ง = สไลด์)</span></div>
+                  <div class="kb-row"><span class="kb-keys"><kbd>คลิกซ้าย</kbd> / <kbd>ขวา</kbd></span><span>ยิง / เล็งสโคป</span></div>
+                  <div class="kb-row"><span class="kb-keys"><kbd>Q</kbd><kbd>E</kbd><kbd>F</kbd> / <kbd>X</kbd></span><span>สกิล (กดซ้ำ Recast) / อัลติ</span></div>
+                  <div class="kb-row"><span class="kb-keys"><kbd>R</kbd> / <kbd>V</kbd> / <kbd>1–3</kbd></span><span>รีโหลด / ฟันด่วน / สลับอาวุธ</span></div>
+                  <div class="kb-row"><span class="kb-keys"><kbd>Tab</kbd> / <kbd>Enter</kbd> / <kbd>Esc</kbd></span><span>คะแนน / แชท / ตั้งค่า</span></div>
+                  <div class="kb-row"><span class="kb-keys"><kbd>F9</kbd></span><span>เปิดโหมดคอมสเปคกากทันที</span></div>
                 </div>
               </div>
-
               <div class="guide-card">
-                <h3>🏆 ระบบเอาตัวรอด &amp; เคล็ดลับสนามรบ</h3>
+                <h3>ระบบในสนาม</h3>
                 <div class="tips-list">
-                  <div class="tip-item">
-                    <span class="tip-badge green">+25 HP</span>
-                    <div>
-                      <strong>ดูดเลือด &amp; เติมกระสุนเมื่อสังหาร</strong>
-                      <p>ทุกครั้งที่คิลศัตรูได้ จะฟื้นเลือดทันที +25 HP และคืนกระสุนสำรอง 1 แม็กกาซีน</p>
-                    </div>
-                  </div>
-                  <div class="tip-item">
-                    <span class="tip-badge gold">1.5 วิ</span>
-                    <div>
-                      <strong>โล่ป้องกันหลังเกิดใหม่</strong>
-                      <p>เป็นอมตะ 1.5 วิหลังเกิด (ออร่าสีทอง) โล่จะหายทันทีเมื่อคุณเริ่มยิงหรือใช้สกิล</p>
-                    </div>
-                  </div>
-                  <div class="tip-item">
-                    <span class="tip-badge cyan">ไอเทมแมพ</span>
-                    <div>
-                      <strong>เก็บกล่องพยาบาล • เกราะ • ลูกแก้วอัลติ</strong>
-                      <p>กล่องเขียว (+45 HP) ปีกซ้าย-ขวา • กล่องฟ้า (+35 เกราะ) กลางเหนือ-ใต้ • ลูกแก้วทอง (+12% อัลติ)</p>
-                    </div>
-                  </div>
-                  <div class="tip-item">
-                    <span class="tip-badge purple">โฮโลแกรม</span>
-                    <div>
-                      <strong>กดค้างปุ่มสกิลเพื่อเล็งจุดวาง</strong>
-                      <p>วาร์ปเงา (MING GAY KING F), กำแพงพลังงาน (Aegis Q), ป้อมปืน/ลำแสงฟ้า (Spark Q/X) กดค้างเพื่อเล็งตำแหน่งได้!</p>
-                    </div>
-                  </div>
-                  <div class="tip-item">
-                    <span class="tip-badge red">เรดาร์</span>
-                    <div>
-                      <strong>เรดาร์ยุทธวิธีอัจฉริยะ</strong>
-                      <p>จุดแดงศัตรูจะโผล่เมื่อศัตรูยิงปืน วิ่งเสียงดังในระยะ 12m หรือถูกสแกนด้วยโซนาร์/กับระเบิด</p>
-                    </div>
-                  </div>
+                  <div class="tip-item"><span class="tip-badge green">+25 HP</span><span>สังหารศัตรูฟื้นเลือด +25 และเติมกระสุนสำรอง 1 แม็ก</span></div>
+                  <div class="tip-item"><span class="tip-badge gold">1.5 วิ</span><span>หลังเกิดใหม่เป็นอมตะชั่วคราว (หายทันทีเมื่อยิงหรือใช้สกิล)</span></div>
+                  <div class="tip-item"><span class="tip-badge cyan">ไอเทม</span><span>เก็บกล่องเขียว (+45 HP), เกราะฟ้า (+35), ลูกแก้ว (+12% อัลติ)</span></div>
+                  <div class="tip-item"><span class="tip-badge purple">เล็งจุดวาง</span><span>กดค้างสกิลวางโล่/ป้อม/วาร์ป/ลำแสง เพื่อดูจุดวางก่อนปล่อย</span></div>
                 </div>
               </div>
             </div>
           </section>
 
-          <!-- แถบปุ่มเริ่มเกมด้านล่าง (มองเห็นตลอด กดเข้าเล่นได้ทันทีในคลิกเดียว) -->
+          <!-- แถบเริ่มเกมด้านล่าง -->
           <footer class="lobby-footer">
-            <div class="lobby-cta-row">
-              <button type="button" id="quickplay-btn" class="primary-cta">
-                <span class="cta-main">⚔️ เล่นเลย (เดี่ยว FFA)</span>
-                <span class="cta-sub">ทุกคนคือศัตรู • ใครครบ 25 คิลก่อนชนะ</span>
-              </button>
-              <button type="button" id="quickplay-tdm-btn" class="primary-cta tdm-cta">
-                <span class="cta-main">🛡️ ทีมเดธแมตช์ (TDM)</span>
-                <span class="cta-sub">ทีมแดง ปะทะ ทีมน้ำเงิน • ช่วยกันคุมโซน</span>
-              </button>
-              <button type="button" id="practice-btn" class="secondary-btn practice-cta">
-                <span class="cta-main">🎯 สนามฝึกซ้อม</span>
-                <span class="cta-sub">ลองครบ 5 ฮีโร่ • รีเซ็ตคูลดาวน์ได้</span>
-              </button>
+            <div class="footer-meta">
+              <div class="career-stats-strip" id="career-stats-strip"></div>
+              <div id="lobby-status" class="lobby-status">พร้อมเข้าเล่น</div>
             </div>
-            <div id="lobby-status" class="lobby-status">พร้อมเชื่อมต่อ • เซิร์ฟเวอร์ Cloudflare Edge ความหน่วงต่ำ</div>
+            <div class="lobby-cta-row">
+              <button type="button" id="practice-btn" class="secondary-btn practice-cta">ฝึกซ้อม</button>
+              <button type="button" id="quickplay-tdm-btn" class="primary-cta tdm-cta">ทีมเดธแมตช์ (TDM)</button>
+              <button type="button" id="quickplay-btn" class="primary-cta">เล่นเลย (เดี่ยว FFA)</button>
+            </div>
           </footer>
         </div>
       </div>
 
-      <!-- ================= หน้าต่างพักเกม & ตั้งค่า (กด Esc) ================= -->
+      <!-- ================= หน้าต่างพักเกม & ตั้งค่า (แยก 2 แท็บ ไม่อึดอัด) ================= -->
       <div id="pause-overlay" class="modal-overlay hidden">
         <div class="pause-card">
           <div class="pause-top-row">
-            <h2 class="modal-title">พักเกม &amp; ตั้งค่า</h2>
+            <div class="pause-title-group">
+              <h2 class="modal-title">พักเกม</h2>
+              <div class="pause-tabs" id="pause-tabs">
+                <button type="button" class="pause-tab active" data-ptab="settings">ตั้งค่า</button>
+                <button type="button" class="pause-tab" data-ptab="skills">สกิลฮีโร่</button>
+              </div>
+            </div>
             <div class="pause-room-share">
-              <span>รหัสห้อง: <strong id="pause-room-code">------</strong></span>
-              <button type="button" id="copy-link-btn" class="mini-btn accent">คัดลอกลิงก์เชิญเพื่อน</button>
+              <span class="room-code-tag">ห้อง <strong id="pause-room-code">------</strong></span>
+              <button type="button" id="copy-link-btn" class="mini-btn accent">คัดลอกลิงก์เชิญ</button>
             </div>
           </div>
 
-          <!-- สรุปสกิลของฮีโร่ที่กำลังเล่นอยู่ (เปิดดูระหว่างแมตช์ได้ทันที!) -->
-          <div class="pause-hero-skills" id="pause-hero-skills"></div>
+          <div class="pause-panel" id="pause-panel-settings">
+            <div class="settings-grid">
+              <div class="settings-row">
+                <label for="sens-slider">ความไวเมาส์ <span id="sens-val">1.0</span></label>
+                <input type="range" id="sens-slider" min="0.2" max="3.0" step="0.1" value="1.0" />
+              </div>
+              <div class="settings-row">
+                <label for="vol-slider">ระดับเสียง <span id="vol-val">72%</span></label>
+                <input type="range" id="vol-slider" min="0" max="100" step="2" value="72" />
+              </div>
+              <div class="settings-row">
+                <label for="fov-slider">มุมมอง (FOV) <span id="fov-val">78°</span></label>
+                <input type="range" id="fov-slider" min="70" max="105" step="1" value="78" />
+              </div>
+              <div class="settings-row">
+                <label for="res-scale-slider">ความละเอียดภาพ 3D <span id="res-scale-val">100%</span></label>
+                <input type="range" id="res-scale-slider" min="50" max="100" step="5" value="100" />
+              </div>
+              <div class="settings-row">
+                <label>คุณภาพกราฟิก</label>
+                <div class="toggle-group three-col" id="gfx-quality-group">
+                  <button type="button" class="toggle-btn active" data-val="high">สูง</button>
+                  <button type="button" class="toggle-btn" data-val="low">กลาง</button>
+                  <button type="button" class="toggle-btn" data-val="potato">⚡ สเปคกาก</button>
+                </div>
+              </div>
+              <div class="settings-row">
+                <label>ล็อกเฟรมเรต</label>
+                <div class="toggle-group three-col" id="fps-cap-group">
+                  <button type="button" class="toggle-btn active" data-val="0">ไม่จำกัด</button>
+                  <button type="button" class="toggle-btn" data-val="60">60 FPS</button>
+                  <button type="button" class="toggle-btn" data-val="30">30 FPS</button>
+                </div>
+              </div>
+              <div class="settings-row">
+                <label>เล็งคลิกขวา / ย่อตัว (C)</label>
+                <div class="dual-toggle-row">
+                  <div class="toggle-group" id="ads-mode-group">
+                    <button type="button" class="toggle-btn active" data-val="hold">เล็งค้าง</button>
+                    <button type="button" class="toggle-btn" data-val="toggle">สลับ</button>
+                  </div>
+                  <div class="toggle-group" id="crouch-mode-group">
+                    <button type="button" class="toggle-btn active" data-val="hold">ย่อค้าง</button>
+                    <button type="button" class="toggle-btn" data-val="toggle">สลับ</button>
+                  </div>
+                </div>
+              </div>
+              <div class="settings-row">
+                <label for="ch-size-slider">ขนาดเป้าเล็ง <span id="ch-size-val">1.0x</span></label>
+                <input type="range" id="ch-size-slider" min="0.6" max="1.6" step="0.1" value="1.0" />
+              </div>
+              <div class="settings-row">
+                <label>รูปแบบเป้าเล็ง</label>
+                <div class="toggle-group ch-style-group" id="ch-style-group">
+                  <button type="button" class="toggle-btn active" data-val="classic">คลาสสิก</button>
+                  <button type="button" class="toggle-btn" data-val="dot">จุด</button>
+                  <button type="button" class="toggle-btn" data-val="cross">กากบาท</button>
+                  <button type="button" class="toggle-btn" data-val="circle">วงกลม</button>
+                  <button type="button" class="toggle-btn" data-val="tshape">ตัว T</button>
+                </div>
+              </div>
+              <div class="settings-row">
+                <label>สีเป้าเล็ง</label>
+                <div class="color-swatches" id="ch-color-swatches"></div>
+              </div>
+            </div>
+          </div>
 
-          <div class="settings-grid">
-            <div class="settings-row">
-              <label for="sens-slider">ความไวเมาส์ <span id="sens-val">1.0</span></label>
-              <input type="range" id="sens-slider" min="0.2" max="3.0" step="0.1" value="1.0" />
-            </div>
-            <div class="settings-row">
-              <label for="vol-slider">ระดับเสียงรวม <span id="vol-val">72%</span></label>
-              <input type="range" id="vol-slider" min="0" max="100" step="2" value="72" />
-            </div>
-            <div class="settings-row">
-              <label for="fov-slider">มุมมองกล้อง (FOV) <span id="fov-val">78°</span></label>
-              <input type="range" id="fov-slider" min="70" max="105" step="1" value="78" />
-            </div>
-            <div class="settings-row">
-              <label for="ch-size-slider">ขนาดเป้าเล็ง <span id="ch-size-val">1.0x</span></label>
-              <input type="range" id="ch-size-slider" min="0.6" max="1.6" step="0.1" value="1.0" />
-            </div>
-            <div class="settings-row">
-              <label>โหมดเล็งศูนย์ (คลิกขวา)</label>
-              <div class="toggle-group" id="ads-mode-group">
-                <button type="button" class="toggle-btn active" data-val="hold">กดค้าง</button>
-                <button type="button" class="toggle-btn" data-val="toggle">กดสลับ</button>
-              </div>
-            </div>
-            <div class="settings-row">
-              <label>โหมดย่อตัว (ปุ่ม C)</label>
-              <div class="toggle-group" id="crouch-mode-group">
-                <button type="button" class="toggle-btn active" data-val="hold">กดค้าง</button>
-                <button type="button" class="toggle-btn" data-val="toggle">กดสลับ</button>
-              </div>
-            </div>
-            <div class="settings-row">
-              <label>คุณภาพกราฟิก (กด F9 = สเปคกากทันที)</label>
-              <div class="toggle-group three-col" id="gfx-quality-group">
-                <button type="button" class="toggle-btn active" data-val="high">สูง (เงา)</button>
-                <button type="button" class="toggle-btn" data-val="low">กลาง</button>
-                <button type="button" class="toggle-btn" data-val="potato">⚡ สเปคกาก</button>
-              </div>
-            </div>
-            <div class="settings-row">
-              <label for="res-scale-slider">สเกลภาพ 3D (ลด = ลื่นขึ้นมาก) <span id="res-scale-val">100%</span></label>
-              <input type="range" id="res-scale-slider" min="50" max="100" step="5" value="100" />
-            </div>
-            <div class="settings-row">
-              <label>ล็อกเฟรมเรต (กันเครื่องร้อน/กระตุก)</label>
-              <div class="toggle-group three-col" id="fps-cap-group">
-                <button type="button" class="toggle-btn active" data-val="0">ไม่จำกัด</button>
-                <button type="button" class="toggle-btn" data-val="60">60 FPS</button>
-                <button type="button" class="toggle-btn" data-val="30">30 FPS</button>
-              </div>
-            </div>
-            <div class="settings-row">
-              <label>รูปแบบเป้าเล็ง</label>
-              <div class="toggle-group ch-style-group" id="ch-style-group">
-                <button type="button" class="toggle-btn active" data-val="classic">คลาสสิก</button>
-                <button type="button" class="toggle-btn" data-val="dot">จุด</button>
-                <button type="button" class="toggle-btn" data-val="cross">กากบาท</button>
-                <button type="button" class="toggle-btn" data-val="circle">วงกลม</button>
-                <button type="button" class="toggle-btn" data-val="tshape">ตัว T</button>
-              </div>
-            </div>
-            <div class="settings-row">
-              <label>สีเป้าเล็ง</label>
-              <div class="color-swatches" id="ch-color-swatches"></div>
-            </div>
+          <div class="pause-panel hidden" id="pause-panel-skills">
+            <div class="pause-hero-skills" id="pause-hero-skills"></div>
           </div>
 
           <div class="pause-actions">
-            <button type="button" id="resume-btn" class="primary-cta compact-cta">▶ กลับเข้าสู่เกม</button>
-            <button type="button" id="leave-room-btn" class="secondary-btn">ออกจากห้องกลับหน้าล็อบบี้</button>
+            <button type="button" id="leave-room-btn" class="secondary-btn">กลับหน้าล็อบบี้</button>
+            <button type="button" id="resume-btn" class="primary-cta compact-cta">กลับเข้าเกม</button>
           </div>
         </div>
       </div>
 
-      <!-- ================= หน้าจอเกิดใหม่ (3 วิ + เปลี่ยนฮีโร่/ปืน + ดูสกิล) ================= -->
+      <!-- ================= หน้าจอเกิดใหม่ (กระชับ เปลี่ยนตัว/ปืนได้ใน 1 วิ) ================= -->
       <div id="respawn-overlay" class="hidden">
         <div class="respawn-card">
           <div class="respawn-top">
             <div>
-              <div class="respawn-label">คุณถูกสังหารโดย</div>
-              <div class="respawn-killer" id="respawn-killer">Viper</div>
-              <div class="respawn-weapon" id="respawn-weapon">[AWP] • เฮดช็อต</div>
+              <div class="respawn-label">ถูกสังหารโดย</div>
+              <div class="respawn-killer-row">
+                <span class="respawn-killer" id="respawn-killer">Viper</span>
+                <span class="respawn-weapon" id="respawn-weapon">[AWP]</span>
+              </div>
             </div>
             <div class="respawn-clock-box">
-              <div class="respawn-clock-label">เกิดใหม่ใน</div>
-              <div id="respawn-countdown">3.0 วิ</div>
+              <span class="respawn-clock-label">เกิดใหม่</span>
+              <strong id="respawn-countdown">3.0 วิ</strong>
             </div>
           </div>
 
-          <div class="respawn-loadout-label">เปลี่ยนฮีโร่สำหรับรอบเกิดถัดไป (คลิก หรือกด F1–F5 / Q–E)</div>
-          <div class="hero-cards-grid compact" id="respawn-hero-cards"></div>
-          <div class="respawn-hero-skills" id="respawn-hero-skills"></div>
+          <div class="respawn-section">
+            <div class="respawn-loadout-label">เปลี่ยนฮีโร่ (F1–F5)</div>
+            <div class="hero-cards-grid compact" id="respawn-hero-cards"></div>
+            <div class="respawn-hero-skills" id="respawn-hero-skills"></div>
+          </div>
 
-          <div class="respawn-loadout-label">เปลี่ยนปืนหลัก (คลิก หรือกดเลข 1–4)</div>
-          <div class="weapon-cards-grid compact" id="respawn-weapon-cards"></div>
+          <div class="respawn-section">
+            <div class="respawn-loadout-label">เปลี่ยนปืนหลัก (1–4)</div>
+            <div class="weapon-cards-grid compact" id="respawn-weapon-cards"></div>
+          </div>
         </div>
       </div>
 
