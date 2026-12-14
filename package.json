@@ -1,0 +1,26 @@
+{
+  "name": "ironyard-ffa-edge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Online multiplayer 3D Free-For-All FPS powered by Three.js, Cloudflare Workers, and Durable Objects",
+  "scripts": {
+    "dev": "vite build && wrangler dev",
+    "dev:client": "vite",
+    "dev:worker": "wrangler dev",
+    "cf-typegen": "wrangler types",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.worker.json --noEmit",
+    "build": "npm run typecheck && vite build",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "dependencies": {
+    "three": "^0.172.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250214.0",
+    "@types/three": "^0.172.0",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.11",
+    "wrangler": "^4.10.0"
+  }
+}
