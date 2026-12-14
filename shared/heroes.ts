@@ -1,4 +1,4 @@
-export type HeroId = 'vanguard' | 'aegis' | 'spectre' | 'pulse' | 'spark';
+export type HeroId = 'vanguard' | 'aegis' | 'spectre' | 'pulse' | 'spark' | 'clown';
 export type SkillSlot = 'q' | 'e' | 'f' | 'x';
 
 export interface HeroPassiveMeta {
@@ -36,7 +36,7 @@ export interface HeroDef {
   skills: Record<SkillSlot, HeroSkillMeta>;
 }
 
-export const HERO_ORDER: HeroId[] = ['vanguard', 'aegis', 'spectre', 'pulse', 'spark'];
+export const HERO_ORDER: HeroId[] = ['vanguard', 'aegis', 'spectre', 'pulse', 'spark', 'clown'];
 
 export const HEROES: Record<HeroId, HeroDef> = {
   vanguard: {
@@ -363,6 +363,71 @@ export const HEROES: Record<HeroId, HeroDef> = {
         icon: '☄'
       }
     }
+  },
+  clown: {
+    id: 'clown',
+    name: 'MING THE CLOWN',
+    role: 'ตัวปั่น / คุมโซน',
+    roleShort: 'ตัวปั่น',
+    difficulty: 'ปานกลาง',
+    tagline: 'ตัวตลกสุดปั่นประจำสนาม วางกล่องเด้งดีดศัตรูลอยฟ้า ปาแก๊สหัวเราะฮีลตัวเอง สปริงหนีทิ้งระเบิด และเรียกคณะร่างโคลนถล่มทั้งแมพ!',
+    colorHex: '#10B981',
+    colorNum: 0x10b981,
+    accentNum: 0x4ade80,
+    visorNum: 0x34d399,
+    portraitUrl: '/heroes/clown.jpg',
+    badgeIcon: '🃏',
+    passive: {
+      name: 'เสียงหัวเราะแห่งความปั่น (Last Laugh)',
+      shortDesc: 'เมื่อเลือดต่ำกว่า 50 วิ่งไวขึ้น +20% นาน 2.5 วิ (CD 12 วิ) • และทุกคิลจุดพลุคอนเฟตติระเบิดรอบศพทำดาเมจ 30 รัศมี 4.5 ม.!',
+      icon: '🃏'
+    },
+    skills: {
+      q: {
+        slot: 'q',
+        keyLabel: 'Q',
+        name: 'กล่องตลกเด้งดึ๋ง (Jack-in-the-Box)',
+        hudLabel: 'กล่องเด้ง',
+        shortDesc: 'วางกล่องกับดัก 90 HP (14 วิ) เมื่อศัตรูเข้าใกล้ 4.2 ม. หรือกด [Q] ซ้ำ จะเด้งระเบิดทำดาเมจ 50 + สโลว์ 2 วิ + ดีดศัตรูลอยขึ้นฟ้า!',
+        tip: 'กดค้าง [Q] เล็งวางดักมุมอับ หรือกด [Q] ซ้ำเพื่อสั่งดีดศัตรูลอยกลางไฟต์!',
+        cooldownSec: 14,
+        maxCharges: 1,
+        icon: '🎁'
+      },
+      e: {
+        slot: 'e',
+        keyLabel: 'E',
+        name: 'ระเบิดแก๊สหัวเราะ (Laughing Gas)',
+        hudLabel: 'แก๊สหัวเราะ',
+        shortDesc: 'ปาระเบิดแก๊สเขียวมรกตรัศมี 5.2 ม. (6.5 วิ) ศัตรูข้างในโดนดาเมจ 18/วิ + สโลว์ • ตัวเราและเพื่อนร่วมทีมยืนข้างในฮีลเลือด +10/วิ!',
+        tip: 'ปาลงกลางจุดปะทะ ยืนสู้ในควันเขียวได้เปรียบทั้งฮีลทั้งสโลว์ศัตรู',
+        cooldownSec: 15,
+        maxCharges: 1,
+        icon: '☠'
+      },
+      f: {
+        slot: 'f',
+        keyLabel: 'F',
+        name: 'สปริงตัวตลก (Clown Bounce)',
+        hudLabel: 'สปริงเด้ง',
+        shortDesc: 'ดีดตัวพุ่งขึ้นฟ้าพร้อมทิ้งระเบิดมินิบอมบ์ไว้จุดเดิม ระเบิดหลัง 0.85 วิ ทำดาเมจ 45 รัศมี 4.2 ม. + กระแทกศัตรูที่ไล่ตาม!',
+        tip: 'ใช้โดดหนีขึ้นตู้คอนเทนเนอร์พร้อมทิ้งระเบิดดักคนไล่ล่า!',
+        cooldownSec: 10,
+        maxCharges: 1,
+        icon: '⤴'
+      },
+      x: {
+        slot: 'x',
+        keyLabel: 'X',
+        name: 'คณะละครสัตว์ถล่ม (Clown Fiesta)',
+        hudLabel: 'ร่างโคลน',
+        shortDesc: 'เสกร่างโคลนหน้าตัวตลก 3 ตัววิ่งป่วน (5 วิ) + เกราะชั่วคราว +50 + วิ่งและยิงไว +25% นาน 7 วิ • ใครยิงโคลนโดนระเบิดสวน 35–40 ดาเมจ + เปิดแมพ!',
+        tip: 'กดอัลติบุกพร้อมร่างโคลน 3 ตัว ศัตรูยิงผิดตัวโดนระเบิดสวนหน้าหงาย!',
+        cooldownSec: 0,
+        maxCharges: 1,
+        icon: '🎪'
+      }
+    }
   }
 };
 
@@ -372,6 +437,7 @@ export function isHeroId(val: unknown): val is HeroId {
     val === 'aegis' ||
     val === 'spectre' ||
     val === 'pulse' ||
-    val === 'spark'
+    val === 'spark' ||
+    val === 'clown'
   );
 }

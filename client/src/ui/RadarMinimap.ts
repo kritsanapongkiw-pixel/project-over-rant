@@ -154,6 +154,11 @@ export class RadarMinimap {
         ctx.arc(d.x * scale, d.z * scale, d.radius * scale, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(139, 92, 246, 0.35)';
         ctx.fill();
+      } else if (d.kind === 'gas_cloud') {
+        ctx.beginPath();
+        ctx.arc(d.x * scale, d.z * scale, d.radius * scale, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.36)';
+        ctx.fill();
       } else if (d.kind === 'dome') {
         ctx.beginPath();
         ctx.arc(d.x * scale, d.z * scale, d.radius * scale, 0, Math.PI * 2);

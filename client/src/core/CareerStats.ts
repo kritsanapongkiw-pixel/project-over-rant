@@ -20,7 +20,8 @@ function emptyHeroMap(): Record<HeroId, number> {
     aegis: 0,
     spectre: 0,
     pulse: 0,
-    spark: 0
+    spark: 0,
+    clown: 0
   };
 }
 

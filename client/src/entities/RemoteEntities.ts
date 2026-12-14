@@ -275,7 +275,9 @@ export class RemoteEntitiesManager {
       kind === 'emp_throw' ||
       kind === 'sonar_dart' ||
       kind === 'orbital_strike' ||
-      kind === 'mine_place'
+      kind === 'mine_place' ||
+      kind === 'jackbox_deploy' ||
+      kind === 'gas_burst'
     ) {
       ent.skillAnimStyle = 'throw';
       ent.skillAnimDuration = 0.48;
@@ -287,7 +289,9 @@ export class RemoteEntitiesManager {
       kind === 'grapple_enemy' ||
       kind === 'shockwave' ||
       kind === 'meteor_slam' ||
-      kind === 'barricade_blast'
+      kind === 'barricade_blast' ||
+      kind === 'clown_bounce' ||
+      kind === 'clown_fiesta'
     ) {
       ent.skillAnimStyle = 'thrust';
       ent.skillAnimDuration = 0.44;
@@ -584,7 +588,7 @@ export class RemoteEntitiesManager {
           rig.auraRing.scale.setScalar(1.15 + Math.sin(elapsed * 14) * 0.12);
         } else if (next.adrenaline) {
           rig.auraRing.visible = true;
-          rig.auraMat.color.setHex(0xef4444);
+          rig.auraMat.color.setHex(ent.heroId === 'clown' ? 0x10b981 : 0xef4444);
           rig.auraRing.position.y = 0.7 + ((elapsed * 2.2) % 1) * 0.9;
           rig.auraRing.scale.setScalar(1.0);
         } else if (next.repairing) {

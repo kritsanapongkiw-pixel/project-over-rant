@@ -1709,6 +1709,132 @@ export class AudioEngine {
         break;
       }
 
+      // --- MING THE CLOWN ---
+      case 'jackbox_deploy': {
+        // Wooden-steel trap box drop + ratchet crank clacks + coiled spring tension hum
+        this.playSubPunch(ctx, bus, now, 155 * j, 52, 0.14, 0.62, 'sine');
+        this.playMetalClack(ready, bus, now + 0.02, 1280, 0.42, 0.03);
+        this.playMetalClack(ready, bus, now + 0.095, 1780, 0.34, 0.024);
+        this.playMetalClack(ready, bus, now + 0.165, 2280, 0.3, 0.02);
+        this.playNoiseBurst(ctx, bus, pink, now + 0.04, 0.2, 0.24, 'bandpass', 520, 1400, 2.2, 0.01);
+        break;
+      }
+
+      case 'jackbox_pop': {
+        // Spring-loaded trap detonation: metallic lid snap + resonant coil boing + concussive air pop!
+        const popBus = this.createSpatialBus(ready, distance, pan, 0.76, 0.58, 72) ?? bus;
+        this.playSubPunch(ctx, popBus, now, 165 * j, 34, 0.34, 0.92, 'sine', true);
+        this.playMetalClack(ready, popBus, now, 2650, 0.52, 0.026);
+        this.playNoiseBurst(ctx, popBus, white, now, 0.12, 0.78, 'bandpass', 3400, 920, 1.5, 0.001, 'hard');
+        this.playNoiseBurst(ctx, popBus, pink, now + 0.015, 0.36, 0.58, 'lowpass', 1750, 240, 1.0, 0.004, 'soft');
+        // Elastic coiled-spring twang harmonic
+        const springOsc = ctx.createOscillator();
+        const springMod = ctx.createOscillator();
+        const modG = ctx.createGain();
+        const sGain = ctx.createGain();
+        springOsc.type = 'triangle';
+        springOsc.frequency.setValueAtTime(190 * j, now + 0.01);
+        springOsc.frequency.exponentialRampToValueAtTime(480 * j, now + 0.24);
+        springMod.type = 'sine';
+        springMod.frequency.setValueAtTime(34, now + 0.01);
+        modG.gain.setValueAtTime(95, now + 0.01);
+        modG.gain.exponentialRampToValueAtTime(12, now + 0.32);
+        sGain.gain.setValueAtTime(0.0001, now + 0.01);
+        sGain.gain.linearRampToValueAtTime(0.32, now + 0.025);
+        sGain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        springMod.connect(modG);
+        modG.connect(springOsc.frequency);
+        springOsc.connect(sGain);
+        sGain.connect(popBus);
+        springMod.start(now + 0.01);
+        springOsc.start(now + 0.01);
+        springMod.stop(now + 0.38);
+        springOsc.stop(now + 0.38);
+        break;
+      }
+
+      case 'gas_burst': {
+        // Pressurized emerald laughing-gas canister POP + dense toxic aerosol cloud hiss
+        this.playSubPunch(ctx, bus, now, 172 * j, 46, 0.12, 0.68, 'sine', true);
+        this.playMetalClack(ready, bus, now, 1680, 0.42, 0.026);
+        this.playNoiseBurst(ctx, bus, pink, now + 0.018, 0.82, 0.72, 'bandpass', 1420, 320, 1.0, 0.025);
+        this.playNoiseBurst(ctx, bus, white, now + 0.02, 0.56, 0.34, 'bandpass', 3200, 1280, 1.8, 0.02);
+        break;
+      }
+
+      case 'clown_bounce': {
+        // Elastic pneumatic spring recoil + upward compressed-air launch whoosh
+        this.playSubPunch(ctx, bus, now, 120 * j, 290 * j, 0.22, 0.74, 'sine', true);
+        this.playMetalClack(ready, bus, now, 1420, 0.38, 0.028);
+        this.playNoiseBurst(ctx, bus, pink, now, 0.38, 0.72, 'bandpass', 380, 2250, 1.15, 0.012, 'soft');
+        this.playNoiseBurst(ctx, bus, white, now + 0.02, 0.26, 0.32, 'bandpass', 2400, 920, 1.5, 0.015);
+        break;
+      }
+
+      case 'clown_bomb_blast': {
+        // Punchy bouncing mini-bomb explosion + festive spark crackle
+        this.playExplosion(distance, pan);
+        this.playMetalClack(ready, bus, now + 0.03, 2400, 0.32, 0.024);
+        this.playNoiseBurst(ctx, bus, white, now + 0.04, 0.22, 0.36, 'bandpass', 3800, 1500, 2.2, 0.006);
+        break;
+      }
+
+      case 'clown_fiesta': {
+        // Hype carnival-brass tactical synth swell + heavy sub drop + energetic burst
+        const fBus = this.createSpatialBus(ready, distance, pan, 0.7, 0.56, 75) ?? bus;
+        this.playSubPunch(ctx, fBus, now, 136, 30, 0.52, 0.94, 'sine', true);
+        this.playNoiseBurst(ctx, fBus, white, now, 0.16, 0.44, 'bandpass', 3400, 1400, 1.8, 0.004, 'soft');
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(950, now);
+        lp.frequency.exponentialRampToValueAtTime(3200, now + 0.22);
+        lp.frequency.exponentialRampToValueAtTime(780, now + 0.65);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.24, now + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
+        for (const [freq, det] of [
+          [261.63, -8],
+          [329.63, 6],
+          [392.0, -5],
+          [523.25, 8]
+        ] as const) {
+          const osc = ctx.createOscillator();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(freq * 0.94, now);
+          osc.frequency.exponentialRampToValueAtTime(freq, now + 0.12);
+          osc.detune.setValueAtTime(det, now);
+          osc.connect(lp);
+          osc.start(now);
+          osc.stop(now + 0.72);
+        }
+        lp.connect(g);
+        g.connect(fBus);
+        break;
+      }
+
+      case 'clown_confetti': {
+        // Festive party-popper CRACK + glittering high-bandpass confetti flutter
+        this.playSubPunch(ctx, bus, now, 210 * j, 58, 0.14, 0.68, 'triangle', true);
+        this.playNoiseBurst(ctx, bus, white, now, 0.055, 0.82, 'highpass', 2200 * j, 950, 0.9, 0.001, 'hard');
+        for (let i = 0; i < 4; i++) {
+          this.playNoiseBurst(
+            ctx,
+            bus,
+            white,
+            now + 0.03 + i * 0.045,
+            0.05,
+            0.22,
+            'bandpass',
+            3200 + i * 680,
+            1800,
+            4.2,
+            0.004
+          );
+        }
+        break;
+      }
+
       case 'orb_pickup': {
         // Futuristic energy absorption pull (filtered air suction + warm low-pass harmonic swell)
         this.playNoiseBurst(ctx, bus, pink, now, 0.3, 0.34, 'bandpass', 380, 2300, 2.3, 0.03);

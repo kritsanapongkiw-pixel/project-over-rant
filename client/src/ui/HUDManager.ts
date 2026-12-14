@@ -92,6 +92,7 @@ export class HUDManager {
   private readonly phantomOverlayEl = document.getElementById('phantom-overlay')!;
   private readonly cloakOverlayEl = document.getElementById('cloak-overlay')!;
   private readonly smokeOverlayEl = document.getElementById('smoke-overlay')!;
+  private readonly gasOverlayEl = document.getElementById('gas-overlay')!;
   private readonly overdriveOverlayEl = document.getElementById('overdrive-overlay')!;
   private readonly speedLinesEl = document.getElementById('speed-lines')!;
   private readonly buffStripEl = document.getElementById('buff-strip')!;
@@ -1270,6 +1271,7 @@ export class HUDManager {
     this.phantomOverlayEl.classList.toggle('hidden', !phantomActive);
     this.cloakOverlayEl.classList.toggle('hidden', !cloakActive);
     this.smokeOverlayEl.classList.toggle('hidden', !showSmokeOverlay);
+    this.gasOverlayEl.classList.toggle('hidden', !Boolean(meSnap?.alive && skills?.inGas));
     this.overdriveOverlayEl.classList.toggle('hidden', !overdriveOrAdren);
 
     if (this.speedLinesTimer > 0) {
@@ -1284,8 +1286,15 @@ export class HUDManager {
     if ((skills?.spawnProtectedMs ?? 0) > 0) buffs.push(`🛡️ โล่กันเกิด ${(skills!.spawnProtectedMs / 1000).toFixed(1)}วิ`);
     if (ownSmokeClearVision) buffs.push('☁ ควันตัวเอง • มองทะลุ + คูลดาวน์ Q/F ไว 2x');
     if ((skills?.overdriveMs ?? 0) > 0) buffs.push(`★ ยิงคลั่งไร้กระสุนหมด ${(skills!.overdriveMs / 1000).toFixed(1)}วิ`);
+    if ((skills?.clownFiestaMs ?? 0) > 0) buffs.push(`🎪 คณะละครสัตว์ +25% สปีด/ยิงไว ${(skills!.clownFiestaMs / 1000).toFixed(1)}วิ`);
     if ((skills?.adrenalineMs ?? 0) > 0) buffs.push(`🩸 เร่งสปีด + ดูดเลือด 20% ${(skills!.adrenalineMs / 1000).toFixed(1)}วิ`);
-    if ((skills?.bloodlustMs ?? 0) > 0) buffs.push(`⚡ กระหายศึก +15% สปีด ${(skills!.bloodlustMs / 1000).toFixed(1)}วิ`);
+    if ((skills?.bloodlustMs ?? 0) > 0) {
+      buffs.push(
+        this.activeHeroInMatch === 'clown'
+          ? `🃏 ปั่นหนีตาย +20% สปีด ${(skills!.bloodlustMs / 1000).toFixed(1)}วิ`
+          : `⚡ กระหายศึก +15% สปีด ${(skills!.bloodlustMs / 1000).toFixed(1)}วิ`
+      );
+    }
     if ((skills?.absorbMs ?? 0) > 0) buffs.push(`🛡️ ดูดซับกระสุน → เกราะ ${(skills!.absorbMs / 1000).toFixed(1)}วิ`);
     if ((skills?.reactiveShieldMs ?? 0) > 0) buffs.push(`🛡️ เกราะสะท้อน -30% ดาเมจ ${(skills!.reactiveShieldMs / 1000).toFixed(1)}วิ`);
     if ((skills?.cloakMs ?? 0) > 0) buffs.push(`◌ ล่องหนเงามืด ${(skills!.cloakMs / 1000).toFixed(1)}วิ`);
@@ -1297,10 +1306,12 @@ export class HUDManager {
     if ((skills?.qRecastMs ?? 0) > 0) {
       if (this.activeHeroInMatch === 'aegis') buffs.push('⛨ กด [Q] ระเบิดโล่กระแทก!');
       else if (this.activeHeroInMatch === 'spark') buffs.push('⚙ กด [Q] โอเวอร์คล็อกป้อม 2x!');
+      else if (this.activeHeroInMatch === 'clown') buffs.push('🎁 กด [Q] เด้งกล่องตลกทันที!');
     }
     if (skills?.nearSentry) buffs.push('⚙ ใกล้ป้อม (+20% รีโหลด / ป้อมยิงไว)');
     if (skills?.inDome) buffs.push('⛨ ในโดม (+15% ดาเมจ / -30% ดาเมจเข้า)');
     if (skills?.inEnemyDome) buffs.push('⚠ ในโดมศัตรู (-25% สปีด)');
+    if (skills?.inGas) buffs.push('☠ โดนแก๊สหัวเราะ (-18 HP/วิ)');
     if ((skills?.slowedMs ?? 0) > 0) buffs.push('⚠ ติดสโลว์');
     const buffKey = buffs.join('|');
     if (buffKey !== this.cacheBuffKey) {

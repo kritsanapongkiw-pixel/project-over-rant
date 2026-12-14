@@ -98,6 +98,7 @@ export class WeaponSystem {
   private sprintBlend = 0;
   private lastCloakVisual = false;
   private lastOverdriveVisual = false;
+  private lastFiestaVisual = false;
   private quickMeleeReturnSlot: EquipSlot | null = null;
   private quickMeleeReturnTimer = 0;
   private lowPowerMode = false;
@@ -323,15 +324,21 @@ export class WeaponSystem {
     }
 
     const overdriveActive = (skills?.overdriveMs ?? 0) > 0;
+    const fiestaActive = (skills?.clownFiestaMs ?? 0) > 0;
     const adrenalineActive = (skills?.adrenalineMs ?? 0) > 0;
     const nearSentryActive = Boolean(skills?.nearSentry);
     const reloadSpeedMult = (adrenalineActive ? 1.4 : 1.0) * (nearSentryActive ? 1.2 : 1.0);
     const cloakedActive = (skills?.cloakMs ?? 0) > 0;
 
-    // 1st-person Cloak stealth translucency & Vanguard Overdrive molten glow (only mutates on state flip!)
-    if (cloakedActive !== this.lastCloakVisual || overdriveActive !== this.lastOverdriveVisual) {
+    // 1st-person Cloak stealth translucency, Overdrive molten glow & Clown Fiesta emerald glow (only mutates on state flip!)
+    if (
+      cloakedActive !== this.lastCloakVisual ||
+      overdriveActive !== this.lastOverdriveVisual ||
+      fiestaActive !== this.lastFiestaVisual
+    ) {
       this.lastCloakVisual = cloakedActive;
       this.lastOverdriveVisual = overdriveActive;
+      this.lastFiestaVisual = fiestaActive;
       for (const m of this.viewmodels.sharedMats) {
         m.transparent = cloakedActive;
         m.opacity = cloakedActive ? 0.34 : 1.0;
@@ -341,6 +348,9 @@ export class WeaponSystem {
         } else if (overdriveActive) {
           m.emissive.setHex(0xff3b1f);
           m.emissiveIntensity = 0.32;
+        } else if (fiestaActive) {
+          m.emissive.setHex(0x10b981);
+          m.emissiveIntensity = 0.28;
         } else {
           m.emissive.setHex(0x000000);
           m.emissiveIntensity = 0;
@@ -458,7 +468,7 @@ export class WeaponSystem {
       if (this.activeWeaponId === 'knife') {
         this.swingKnife(false);
       } else {
-        this.fireGun(player, overdriveActive, reloadSpeedMult, remoteTargets);
+        this.fireGun(player, overdriveActive, fiestaActive, reloadSpeedMult, remoteTargets);
       }
     } else if (
       this.activeWeaponId === 'knife' &&
@@ -482,6 +492,7 @@ export class WeaponSystem {
   private fireGun(
     player: PlayerController,
     overdriveActive: boolean,
+    fiestaActive: boolean,
     reloadSpeedMult: number,
     remoteTargets: TargetHitboxQuery[]
   ): void {
@@ -505,7 +516,9 @@ export class WeaponSystem {
     }
 
     const overdriveMult = wId === 'awp' || wId === 'm870' ? 1.15 : 1.35;
-    this.fireCooldown = (def.fireIntervalMs / 1000) / (overdriveActive ? overdriveMult : 1.0);
+    const fiestaMult = wId === 'awp' || wId === 'm870' ? 1.12 : 1.25;
+    const rateMult = overdriveActive ? overdriveMult : fiestaActive ? fiestaMult : 1.0;
+    this.fireCooldown = (def.fireIntervalMs / 1000) / rateMult;
     const spread = this.computeSpread(player);
     this.bloom = Math.min(def.maxBloom, this.bloom + def.bloomPerShot);
 

@@ -141,7 +141,11 @@ export type DeployableKind =
   | 'portal'
   | 'decoy'
   | 'flash_proj'
-  | 'emp_proj';
+  | 'emp_proj'
+  | 'jackbox'
+  | 'gas_proj'
+  | 'gas_cloud'
+  | 'clown_bomb';
 
 export interface NetDeployable {
   id: number;
@@ -202,6 +206,8 @@ export interface LocalSkillState {
   nearSentry: boolean;
   bloodlustMs: number;
   reactiveShieldMs: number;
+  clownFiestaMs: number;
+  inGas: boolean;
 }
 
 export interface NetPlayerState {
@@ -339,7 +345,14 @@ export interface SkillFxMsg {
     | 'sentry_overclock'
     | 'tripwire_blast'
     | 'grapple_enemy'
-    | 'reactive_shield';
+    | 'reactive_shield'
+    | 'jackbox_deploy'
+    | 'jackbox_pop'
+    | 'gas_burst'
+    | 'clown_bounce'
+    | 'clown_bomb_blast'
+    | 'clown_fiesta'
+    | 'clown_confetti';
   pos: Vec3Tuple;
   targetPos?: Vec3Tuple;
   radius?: number;

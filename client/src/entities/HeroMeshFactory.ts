@@ -80,6 +80,37 @@ interface CachedHeroGeos {
 
 const HERO_GEO_CACHE = new Map<HeroId, CachedHeroGeos>();
 const TMP_COLOR = new THREE.Color();
+
+let cachedClownFaceMat: THREE.MeshStandardMaterial | null = null;
+export const CLOWN_FACE_PLATE_GEO = new THREE.CylinderGeometry(
+  0.194,
+  0.174,
+  0.305,
+  14,
+  1,
+  true,
+  Math.PI - 0.8,
+  1.6
+);
+
+export function getClownFaceMaterial(): THREE.MeshStandardMaterial {
+  if (cachedClownFaceMat) return cachedClownFaceMat;
+  const loader = new THREE.TextureLoader();
+  const tex = loader.load('/heroes/clown_face.jpg');
+  tex.colorSpace = THREE.SRGBColorSpace;
+  // Crop slightly from bottom so Android nav icons never appear & face fills the 3D mask cleanly
+  tex.repeat.set(0.88, 0.8);
+  tex.offset.set(0.06, 0.13);
+  tex.needsUpdate = true;
+  cachedClownFaceMat = new THREE.MeshStandardMaterial({
+    map: tex,
+    roughness: 0.76,
+    metalness: 0.0,
+    emissive: 0x241c17,
+    emissiveIntensity: 0.18
+  });
+  return cachedClownFaceMat;
+}
 // ============================================================================
 // LOW-POLY FACETED TACTICAL HERO GEOMETRY (matches Ironyard Heroes concept art:
 // chunky faceted armor plates, harness straps, belt pouches, knee pads, combat boots)
@@ -629,6 +660,81 @@ function getOrBuildHeroGeos(heroId: HeroId): CachedHeroGeos {
 
     legBuilt = buildLegs({ suit: 0x232832, armor: cyan, knee: cyan, shin: white, boot, strap, pouch, glow });
     armBuilt = buildArms({ suit: 0x232832, plate: cyan, gauntlet: white, glove, elbow: gray, glow });
+  } else if (heroId === 'clown') {
+    // MING THE CLOWN — emerald-green faceted tactical armor (Image 1) + real 3D photo face mask (Image 2)
+    const green = 0x2d7a4f;
+    const greenBright = 0x10b981;
+    const greenDark = 0x1a4d33;
+    const glow = 0x4ade80;
+    const olive = 0x524c3c;
+    const hair = 0x16181f;
+    const hairHi = 0x242833;
+    const skin = 0xd9a27e;
+    const chestR = 0.29;
+    const depth = 0.67;
+    const frontZ = -chestR * depth;
+    const backZ = -frontZ;
+    shoulderOffsetX = 0.36;
+
+    torsoParts = [
+      ...torsoCore({ waistR: 0.195, chestR, depth, suit, belt: olive, buckle: steel, pouch: olive }),
+      // Layered emerald faceted chest armor plates matching Image 1
+      { geo: plate(0.21, 0.17, 0.18, 0.065), color: green, finish: 'armor', x: -0.105, y: 1.2, z: frontZ - 0.025, rz: 0.06 },
+      { geo: plate(0.21, 0.17, 0.18, 0.065), color: green, finish: 'armor', x: 0.105, y: 1.2, z: frontZ - 0.025, rz: -0.06 },
+      { geo: plate(0.13, 0.11, 0.14, 0.055), color: greenDark, finish: 'armor', y: 1.13, z: frontZ - 0.032 },
+      { geo: plate(0.29, 0.25, 0.085, 0.048), color: green, finish: 'armor', y: 0.98, z: frontZ + 0.002 },
+      { geo: plate(0.25, 0.22, 0.075, 0.045), color: greenDark, finish: 'armor', y: 0.89, z: frontZ + 0.018 },
+      // Olive tactical harness + front chest ammo pouch
+      ...harness(frontZ - 0.072, backZ + 0.03, olive, 0.135, steel),
+      { geo: box(0.085, 0.11, 0.055), color: olive, finish: 'fabric', x: 0.12, y: 0.99, z: frontZ - 0.03 },
+      // Emerald layered shoulder pauldrons + glowing neon-mint edge trim
+      ...shoulderPads(0.36, 1.26, 0.165, green, greenDark),
+      { geo: box(0.022, 0.09, 0.15), color: glow, finish: 'glow', x: -0.49, y: 1.22, z: -0.01, rz: 0.35 },
+      { geo: box(0.022, 0.09, 0.15), color: glow, finish: 'glow', x: 0.49, y: 1.22, z: -0.01, rz: -0.35 },
+      // Collar rim + back pack with mint glow core
+      { geo: cyl(0.135, 0.16, 0.065, 7), color: greenDark, finish: 'armor', y: 1.39 },
+      { geo: box(0.24, 0.28, 0.12), color: greenDark, finish: 'armor', y: 1.12, z: backZ + 0.065 },
+      { geo: plate(0.19, 0.16, 0.2, 0.03), color: greenBright, finish: 'armor', y: 1.13, z: backZ + 0.13 },
+      { geo: box(0.045, 0.16, 0.02), color: glow, finish: 'glow', y: 1.13, z: backZ + 0.15 }
+    ];
+
+    // Sculpted head + wavy parted black hair + emerald headset + boom mic (curved photo face plate attached in createHeroRig!)
+    headParts = [
+      { geo: ball(0.18, 8, 6), color: skin, finish: 'fabric', y: 0.015, sy: 1.08, sz: 0.94 },
+      // Wavy parted black hair crown, side locks & back volume framing the face
+      { geo: dome(0.215, 8, 4, 0.56), color: hair, finish: 'fabric', y: 0.07, z: 0.015, sy: 1.04, sz: 1.08 },
+      { geo: gem(0.105, 0), color: hair, finish: 'fabric', x: -0.09, y: 0.21, z: -0.06, sx: 1.2, sy: 0.72, sz: 1.05 },
+      { geo: gem(0.105, 0), color: hairHi, finish: 'fabric', x: 0.09, y: 0.21, z: -0.06, sx: 1.2, sy: 0.72, sz: 1.05 },
+      { geo: gem(0.088, 0), color: hair, finish: 'fabric', x: -0.175, y: 0.11, z: -0.02, sy: 1.25 },
+      { geo: gem(0.088, 0), color: hair, finish: 'fabric', x: 0.175, y: 0.11, z: -0.02, sy: 1.25 },
+      { geo: ball(0.185, 7, 5), color: hair, finish: 'fabric', y: 0.04, z: 0.075, sy: 1.05 },
+      // Emerald tactical headset ear-cups + glowing neon-mint accents + boom microphone
+      { geo: cyl(0.062, 0.062, 0.052, 7), color: green, finish: 'armor', x: -0.195, y: 0.02, rz: Math.PI / 2 },
+      { geo: cyl(0.062, 0.062, 0.052, 7), color: green, finish: 'armor', x: 0.195, y: 0.02, rz: Math.PI / 2 },
+      { geo: cyl(0.042, 0.042, 0.058, 7), color: glow, finish: 'glow', x: -0.198, y: 0.02, rz: Math.PI / 2 },
+      { geo: cyl(0.042, 0.042, 0.058, 7), color: glow, finish: 'glow', x: 0.198, y: 0.02, rz: Math.PI / 2 },
+      { geo: box(0.014, 0.014, 0.15), color: carbon, finish: 'armor', x: -0.145, y: -0.055, z: -0.1, ry: -0.52 },
+      { geo: gem(0.018, 0), color: glow, finish: 'glow', x: -0.08, y: -0.06, z: -0.175 }
+    ];
+
+    legBuilt = buildLegs({
+      suit,
+      armor: green,
+      knee: greenBright,
+      shin: green,
+      boot,
+      strap,
+      pouch: olive,
+      glow
+    });
+    armBuilt = buildArms({
+      suit,
+      plate: green,
+      gauntlet: greenBright,
+      glove,
+      elbow: greenDark,
+      glow
+    });
   } else {
     // SPARK — orange field engineer
     const orange = 0xf59e0b;
@@ -905,6 +1011,11 @@ export function createHeroRig(heroId: HeroId, name: string, isBot: boolean, team
   const headGroup = new THREE.Group();
   headGroup.position.set(0, 1.54 - WAIST_Y, 0);
   attachBucket(headGroup, geos.head, bodyMat, armorMat, glowMat, true);
+  if (heroId === 'clown') {
+    const faceMesh = new THREE.Mesh(CLOWN_FACE_PLATE_GEO, getClownFaceMaterial());
+    faceMesh.position.set(0, 0.015, -0.01);
+    headGroup.add(faceMesh);
+  }
   upperBody.add(headGroup);
 
   // Articulated Left Arm (Shoulder + Elbow Forearm + Aegis Holo-Buckler)

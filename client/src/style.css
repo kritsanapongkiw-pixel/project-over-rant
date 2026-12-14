@@ -180,6 +180,15 @@ kbd {
   background: radial-gradient(circle at center, rgba(36, 26, 52, 0.62) 0%, rgba(22, 16, 36, 0.92) 100%);
 }
 
+#gas-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  box-shadow: inset 0 0 95px rgba(16, 185, 129, 0.56);
+  background: radial-gradient(circle at center, transparent 52%, rgba(5, 150, 105, 0.28) 100%);
+}
+
 #overdrive-overlay {
   position: fixed;
   inset: 0;
@@ -1532,7 +1541,7 @@ kbd {
 .hero-spotlight {
   position: relative;
   flex: 1;
-  min-height: 290px;
+  min-height: 220px;
   border-radius: 14px;
   overflow: hidden;
   border: 1.5px solid color-mix(in srgb, var(--hero-color, #ef4444) 55%, rgba(255, 255, 255, 0.12));
@@ -1609,11 +1618,16 @@ kbd {
   line-height: 1.4;
 }
 
-/* 5 HERO PORTRAIT TILES */
+/* 6 HERO PORTRAIT TILES (3x2 grid in Lobby so every name & portrait is crisp & readable) */
 .hero-cards-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 7px;
+}
+
+.hero-cards-grid.compact {
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
 }
 
 .hero-card {
@@ -1638,7 +1652,7 @@ kbd {
 
 .hc-portrait-wrap {
   width: 100%;
-  height: 58px;
+  height: 50px;
   overflow: hidden;
   background: #0b1120;
 }
@@ -1650,8 +1664,8 @@ kbd {
   display: block;
 }
 .hc-name-bar {
-  padding: 5px 4px;
-  min-height: 32px;
+  padding: 4px 5px;
+  min-height: 26px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1660,13 +1674,16 @@ kbd {
 }
 .hc-name {
   font-family: var(--font-display);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1.15;
   text-align: center;
   color: #ffffff;
   white-space: normal;
   word-break: break-word;
+}
+.hero-cards-grid.compact .hc-name {
+  font-size: 10px;
 }
 .hc-role {
   display: none;
@@ -2340,7 +2357,7 @@ kbd {
 }
 
 .respawn-card {
-  width: min(680px, 95vw);
+  width: min(740px, 95vw);
   padding: 16px 20px;
   border-radius: 16px;
   background: var(--panel-strong);

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { HeroId } from '../../../shared/heroes';
 import { ENERGY_ORB_PADS, MAP_PICKUP_PADS } from '../../../shared/mapData';
 import { NetDeployable, NetEnergyOrb, NetPickup, SkillFxMsg, TeamId } from '../../../shared/protocol';
+import { CLOWN_FACE_PLATE_GEO, getClownFaceMaterial } from './HeroMeshFactory';
 
 interface DeployableVisual {
   group: THREE.Group;
@@ -89,7 +90,7 @@ function createHexShieldTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-export type PlacementPreviewKind = 'shadow_step' | 'barricade' | 'sentry' | 'orbital';
+export type PlacementPreviewKind = 'shadow_step' | 'barricade' | 'sentry' | 'orbital' | 'jackbox';
 
 export class DeployablesRenderer {
   private readonly visuals = new Map<number, DeployableVisual>();
@@ -106,6 +107,7 @@ export class DeployablesRenderer {
   private readonly previewBarricade: THREE.Group;
   private readonly previewSentry: THREE.Group;
   private readonly previewOrbital: THREE.Group;
+  private readonly previewJackbox: THREE.Group;
   private readonly flashLight: THREE.PointLight;
   private flashLightTimer = 0;
   private lowPowerMode = false;
@@ -256,6 +258,51 @@ export class DeployablesRenderer {
     transparent: true,
     opacity: 0.94
   });
+  private readonly emeraldMat = new THREE.MeshStandardMaterial({
+    color: 0x10b981,
+    roughness: 0.42,
+    metalness: 0.25,
+    flatShading: true
+  });
+  private readonly emeraldDarkMat = new THREE.MeshStandardMaterial({
+    color: 0x164e35,
+    roughness: 0.55,
+    metalness: 0.2,
+    flatShading: true
+  });
+  private readonly emeraldGlowMat = new THREE.MeshBasicMaterial({ color: 0x4ade80 });
+  private readonly gasCloudMat = new THREE.MeshStandardMaterial({
+    color: 0x10b981,
+    emissive: 0x059669,
+    emissiveIntensity: 0.45,
+    roughness: 0.9,
+    metalness: 0.0,
+    flatShading: true,
+    transparent: true,
+    opacity: 0.52,
+    depthWrite: false
+  });
+  private readonly gasRingMat = new THREE.MeshBasicMaterial({
+    color: 0x34d399,
+    transparent: true,
+    opacity: 0.65,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  });
+  private readonly clownDecoyBodyMat = new THREE.MeshStandardMaterial({
+    color: 0x10b981,
+    emissive: 0x059669,
+    emissiveIntensity: 0.35,
+    roughness: 0.45,
+    metalness: 0.2,
+    flatShading: true
+  });
+  private readonly clownDecoyDarkMat = new THREE.MeshStandardMaterial({
+    color: 0x1a2229,
+    roughness: 0.72,
+    metalness: 0.1,
+    flatShading: true
+  });
 
   constructor(private readonly scene: THREE.Scene) {
     this.barricadeMat = new THREE.MeshBasicMaterial({
@@ -375,6 +422,27 @@ export class DeployablesRenderer {
     this.previewOrbital.add(orbRing, orbFill, orbBeacon);
     this.previewOrbital.visible = false;
     this.previewGroup.add(this.previewOrbital);
+
+    // 5. MING THE CLOWN Q (Jack-in-the-Box) preview + 4.2m trigger radius ring
+    const previewEmeraldMat = new THREE.MeshBasicMaterial({
+      color: 0x34d399,
+      transparent: true,
+      opacity: 0.45,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    this.previewJackbox = new THREE.Group();
+    const jbCube = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.62), previewEmeraldMat);
+    jbCube.position.y = 0.34;
+    const jbRing = new THREE.Mesh(
+      new THREE.RingGeometry(4.0, 4.25, 32),
+      new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide, transparent: true, opacity: 0.34, depthWrite: false })
+    );
+    jbRing.rotation.x = -Math.PI / 2;
+    jbRing.position.y = 0.09;
+    this.previewJackbox.add(jbCube, jbRing);
+    this.previewJackbox.visible = false;
+    this.previewGroup.add(this.previewJackbox);
 
     // Single reusable dynamic flash/EMP burst light (0 cost when intensity = 0)
     this.flashLight = new THREE.PointLight(0xffffff, 0, 26);
@@ -617,14 +685,16 @@ export class DeployablesRenderer {
   ): void {
     this.previewGroup.visible = true;
     this.previewGroup.position.set(x, y, z);
-    this.previewGroup.rotation.y = kind === 'barricade' || kind === 'sentry' ? yaw : 0;
+    this.previewGroup.rotation.y = kind === 'barricade' || kind === 'sentry' || kind === 'jackbox' ? yaw : 0;
     this.previewShadowStep.visible = kind === 'shadow_step';
     this.previewBarricade.visible = kind === 'barricade';
     this.previewSentry.visible = kind === 'sentry';
     this.previewOrbital.visible = kind === 'orbital';
+    this.previewJackbox.visible = kind === 'jackbox';
     const pulse = 0.96 + Math.sin(elapsed * 8) * 0.04;
     if (kind === 'orbital') this.previewOrbital.scale.set(pulse, 1, pulse);
     else if (kind === 'shadow_step') this.previewShadowStep.rotation.y = elapsed * 2.5;
+    else if (kind === 'jackbox') this.previewJackbox.scale.set(pulse, 1, pulse);
   }
 
   public hidePlacementPreview(): void {
@@ -654,7 +724,7 @@ export class DeployablesRenderer {
       vis.team = d.team;
       vis.linkedId = d.linkedId;
       vis.group.position.set(d.x, d.y, d.z);
-      if (d.kind === 'barricade' || d.kind === 'decoy') {
+      if (d.kind === 'barricade' || d.kind === 'decoy' || d.kind === 'jackbox') {
         vis.group.rotation.y = d.yaw;
       } else if (d.kind === 'sentry' && vis.headPivot) {
         vis.headPivot.rotation.y = d.yaw;
@@ -818,6 +888,40 @@ export class DeployablesRenderer {
     } else if (msg.kind === 'pickup_armor') {
       this.spawnRing(pos, 2.8, 0x38bdf8, 0.4);
       this.spawnSphere(pos, 1.4, 0x60a5fa, false, 0.3, 0.6);
+    } else if (msg.kind === 'jackbox_deploy') {
+      this.spawnRing(pos, 2.6, 0x10b981, 0.36);
+      this.spawnSphere(pos, 1.3, 0x4ade80, true, 0.3, 0.55);
+    } else if (msg.kind === 'jackbox_pop') {
+      const r = msg.radius ?? 4.6;
+      this.spawnRing(pos, r, 0x10b981, 0.48);
+      this.spawnRing(pos, r * 0.72, 0xfacc15, 0.36);
+      this.spawnSphere(pos, r * 0.85, 0x34d399, true, 0.42, 0.78);
+      this.triggerLightFlash(pos, 0x4ade80, 12, 0.3);
+    } else if (msg.kind === 'gas_burst') {
+      const r = msg.radius ?? 5.2;
+      this.spawnRing(pos, r, 0x10b981, 0.52);
+      this.spawnSphere(pos, r * 0.78, 0x34d399, false, 0.45, 0.48);
+      this.triggerLightFlash(pos, 0x10b981, 8, 0.25);
+    } else if (msg.kind === 'clown_bounce') {
+      this.spawnRing(pos, 3.2, 0x4ade80, 0.38);
+      this.spawnSphere(pos, 1.8, 0xfacc15, true, 0.3, 0.58);
+    } else if (msg.kind === 'clown_bomb_blast') {
+      const r = msg.radius ?? 4.2;
+      this.spawnRing(pos, r, 0xfacc15, 0.44);
+      this.spawnSphere(pos, r * 0.8, 0x10b981, false, 0.36, 0.75);
+      this.triggerLightFlash(pos, 0xfacc15, 11, 0.26);
+    } else if (msg.kind === 'clown_fiesta') {
+      const r = msg.radius ?? 4.5;
+      this.spawnRing(pos, r, 0x10b981, 0.55);
+      this.spawnRing(pos, r * 0.65, 0xfacc15, 0.42);
+      this.spawnSphere(pos, 3.0, 0x4ade80, true, 0.46, 0.65);
+      this.triggerLightFlash(pos, 0x34d399, 12, 0.32);
+    } else if (msg.kind === 'clown_confetti') {
+      const r = msg.radius ?? 4.5;
+      this.spawnRing(pos, r, 0x10b981, 0.46);
+      this.spawnRing(pos, r * 0.75, 0xfacc15, 0.38);
+      this.spawnSphere(pos, r * 0.7, 0xf43f5e, true, 0.38, 0.72);
+      this.triggerLightFlash(pos, 0xfacc15, 10, 0.24);
     }
   }
 
@@ -977,6 +1081,44 @@ export class DeployablesRenderer {
     }
 
     if (d.kind === 'decoy') {
+      if (d.heroId === 'clown') {
+        // MING THE CLOWN Fiesta Decoy runner — emerald tactical body + his actual 3D face photo!
+        const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.48, 5, 8), this.clownDecoyDarkMat);
+        torso.position.y = 1.08;
+        const chest = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.36, 0.26), this.clownDecoyBodyMat);
+        chest.position.set(0, 1.15, -0.04);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), this.clownDecoyDarkMat);
+        head.position.set(0, 1.56, 0);
+        const faceMesh = new THREE.Mesh(CLOWN_FACE_PLATE_GEO, getClownFaceMaterial());
+        faceMesh.position.set(0, 1.56, -0.01);
+        const armL = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.38, 4, 7), this.clownDecoyBodyMat);
+        armL.position.set(-0.32, 1.06, -0.12);
+        armL.rotation.x = 0.6;
+        const armR = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.38, 4, 7), this.clownDecoyBodyMat);
+        armR.position.set(0.32, 1.06, -0.12);
+        armR.rotation.x = 0.6;
+        const legGeo = new THREE.CapsuleGeometry(0.09, 0.5, 4, 7);
+        const decoyLeftLeg = new THREE.Mesh(legGeo, this.clownDecoyDarkMat);
+        decoyLeftLeg.position.set(-0.14, 0.42, 0);
+        const decoyRightLeg = new THREE.Mesh(legGeo, this.clownDecoyDarkMat);
+        decoyRightLeg.position.set(0.14, 0.42, 0);
+        const footRing = new THREE.Mesh(new THREE.RingGeometry(0.38, 0.5, 18), this.gasRingMat);
+        footRing.rotation.x = -Math.PI / 2;
+        footRing.position.y = 0.06;
+        group.add(torso, chest, head, faceMesh, armL, armR, decoyLeftLeg, decoyRightLeg, footRing);
+        group.rotation.y = d.yaw;
+        return {
+          group,
+          kind: d.kind,
+          ownerId: d.ownerId,
+          team: d.team,
+          radius: d.radius,
+          age: 0,
+          decoyLeftLeg,
+          decoyRightLeg
+        };
+      }
+
       // MING GAY KING Shadow Decoy holographic runner (hooded silhouette + animated legs!)
       const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.48, 6, 10), this.decoyDarkMat);
       torso.position.y = 1.08;
@@ -1181,12 +1323,89 @@ export class DeployablesRenderer {
       };
     }
 
-    // Flashbang or EMP thrown grenade (bright glowing core)
+    if (d.kind === 'jackbox') {
+      // MING THE CLOWN Jack-in-the-Box trap: striped emerald & gold box + bouncing spring crown + HP bar
+      const baseBox = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.52, 0.58), this.emeraldMat);
+      baseBox.position.y = 0.28;
+      const bandH = new THREE.Mesh(new THREE.BoxGeometry(0.61, 0.11, 0.61), this.amberMat);
+      bandH.position.y = 0.28;
+      const lid = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.08, 0.64), this.emeraldDarkMat);
+      lid.position.y = 0.57;
+      const topOrb = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), this.emeraldGlowMat);
+      topOrb.position.y = 0.78;
+      const triggerRing = new THREE.Mesh(
+        new THREE.RingGeometry(d.radius - 0.12, d.radius, 28),
+        new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide, transparent: true, opacity: 0.25, depthWrite: false })
+      );
+      triggerRing.rotation.x = -Math.PI / 2;
+      triggerRing.position.y = 0.06;
+      const hpBg = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.1), this.hpBgMat);
+      hpBg.position.set(0, 1.18, 0);
+      const hpFill = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.07), this.emeraldGlowMat);
+      hpFill.position.set(0, 1.18, -0.01);
+      const trapWallhackMesh = this.createTrapWallhackRing(0.65);
+      trapWallhackMesh.position.y = 0.45;
+      group.add(baseBox, bandH, lid, topOrb, triggerRing, hpBg, hpFill, trapWallhackMesh);
+      group.rotation.y = d.yaw;
+      group.scale.setScalar(0.15);
+      return {
+        group,
+        kind: d.kind,
+        ownerId: d.ownerId,
+        team: d.team,
+        radius: d.radius,
+        age: 0,
+        pulseMesh: topOrb,
+        hpBarFill: hpFill,
+        trapWallhackMesh
+      };
+    }
+
+    if (d.kind === 'gas_cloud') {
+      // MING THE CLOWN Laughing Gas toxic emerald zone (5.2m radius)
+      const offsets: [number, number, number, number][] = [
+        [0, 1.4, 0, 2.7],
+        [-2.2, 1.2, 1.1, 2.2],
+        [2.2, 1.3, -1.0, 2.2],
+        [0.9, 1.2, 2.1, 2.1],
+        [-1.1, 1.2, -2.0, 2.1]
+      ];
+      const puffs: THREE.Mesh[] = [];
+      for (const [ox, oy, oz, r] of offsets) {
+        const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), this.gasCloudMat);
+        puff.position.set(ox, oy, oz);
+        group.add(puff);
+        puffs.push(puff);
+      }
+      const borderRing = new THREE.Mesh(
+        new THREE.RingGeometry(Math.max(0.5, d.radius - 0.18), d.radius, 34),
+        this.gasRingMat
+      );
+      borderRing.rotation.x = -Math.PI / 2;
+      borderRing.position.y = 0.09;
+      group.add(borderRing);
+      group.scale.setScalar(0.18);
+      return {
+        group,
+        kind: d.kind,
+        ownerId: d.ownerId,
+        team: d.team,
+        radius: d.radius,
+        age: 0,
+        smokePuffs: puffs
+      };
+    }
+
+    // Flashbang, EMP, Laughing Gas canister, or Clown Mini-Bomb projectile
     const projMat =
       d.kind === 'emp_proj'
         ? this.cyanGlowMat
-        : new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const grenade = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), projMat);
+        : d.kind === 'gas_proj'
+          ? this.emeraldGlowMat
+          : d.kind === 'clown_bomb'
+            ? this.amberGlowMat
+            : new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const grenade = new THREE.Mesh(new THREE.OctahedronGeometry(d.kind === 'clown_bomb' ? 0.22 : 0.18, 0), projMat);
     group.add(grenade);
     return { group, kind: d.kind, ownerId: d.ownerId, team: d.team, radius: d.radius, age: 0, pulseMesh: grenade };
   }
@@ -1294,7 +1513,28 @@ export class DeployablesRenderer {
         if (vis.wireShell) vis.wireShell.rotation.y -= dt * 3.8;
         const pulse = 0.92 + Math.sin(elapsed * 22) * 0.1;
         vis.pulseMesh.scale.set(pulse, 1, pulse);
-      } else if ((vis.kind === 'flash_proj' || vis.kind === 'emp_proj') && vis.pulseMesh) {
+      } else if (vis.kind === 'jackbox') {
+        const unpack = Math.min(1, vis.age / 0.22);
+        vis.group.scale.setScalar(0.15 + unpack * 0.85);
+        if (vis.pulseMesh) {
+          vis.pulseMesh.position.y = 0.78 + Math.sin(elapsed * 8.5) * 0.09;
+          vis.pulseMesh.rotation.y += dt * 4.5;
+        }
+      } else if (vis.kind === 'gas_cloud') {
+        const expand = Math.min(1, vis.age / 0.38);
+        vis.group.scale.setScalar(0.18 + expand * 0.82);
+        if (vis.smokePuffs) {
+          for (let idx = 0; idx < vis.smokePuffs.length; idx++) {
+            vis.smokePuffs[idx].rotation.y += dt * (idx % 2 === 0 ? 0.6 : -0.45);
+          }
+        }
+      } else if (
+        (vis.kind === 'flash_proj' ||
+          vis.kind === 'emp_proj' ||
+          vis.kind === 'gas_proj' ||
+          vis.kind === 'clown_bomb') &&
+        vis.pulseMesh
+      ) {
         vis.pulseMesh.rotation.x += dt * 14;
         vis.pulseMesh.rotation.y += dt * 11;
       }

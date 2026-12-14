@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>IRONYARD HEROES — เกมยิงฮีโร่ 3D ออนไลน์</title>
     <meta name="theme-color" content="#070b14" />
-    <meta name="description" content="เกมยิงฮีโร่ 3D FPS ออนไลน์ 5 ฮีโร่ 20 สกิล เล่นฟรีทันทีบนเบราว์เซอร์" />
+    <meta name="description" content="เกมยิงฮีโร่ 3D FPS ออนไลน์ 6 ฮีโร่ 24 สกิล เล่นฟรีทันทีบนเบราว์เซอร์" />
     <meta property="og:title" content="IRONYARD HEROES — เกมยิงฮีโร่ 3D ออนไลน์" />
-    <meta property="og:description" content="5 ฮีโร่ 20 สกิล • เดี่ยว FFA • ทีมเดธแมตช์ • สนามฝึกซ้อม เล่นทันทีบน Cloudflare Edge" />
+    <meta property="og:description" content="6 ฮีโร่ 24 สกิล • เดี่ยว FFA • ทีมเดธแมตช์ • สนามฝึกซ้อม เล่นทันทีบน Cloudflare Edge" />
     <meta property="og:image" content="/icon-512.png" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
@@ -65,6 +65,7 @@
         <div class="cloak-banner">◌ กำลังล่องหน</div>
       </div>
       <div id="smoke-overlay" class="hidden"></div>
+      <div id="gas-overlay" class="hidden"></div>
       <div id="overdrive-overlay" class="hidden"></div>
       <div id="speed-lines" class="hidden"></div>
 
@@ -142,10 +143,10 @@
 
         <!-- แถบคีย์ลัดสนามฝึกซ้อม -->
         <div id="practice-bar" class="hidden">
-          <span class="prac-key"><kbd>F1–F5</kbd> เปลี่ยนฮีโร่</span>
-          <span class="prac-key"><kbd>F6</kbd> รีคูลดาวน์</span>
-          <span class="prac-key"><kbd>F7</kbd> อัลติเต็ม</span>
-          <span class="prac-key"><kbd>F8</kbd> เปลี่ยนปืน</span>
+          <span class="prac-key"><kbd>F1–F6</kbd> เปลี่ยนฮีโร่</span>
+          <span class="prac-key"><kbd>F7</kbd> รีคูลดาวน์</span>
+          <span class="prac-key"><kbd>F8</kbd> อัลติเต็ม</span>
+          <span class="prac-key"><kbd>F10</kbd> เปลี่ยนปืน</span>
         </div>
 
         <!-- แชทในเกม -->
@@ -596,7 +597,7 @@
           </div>
 
           <div class="respawn-section">
-            <div class="respawn-loadout-label">เปลี่ยนฮีโร่ (F1–F5)</div>
+            <div class="respawn-loadout-label">เปลี่ยนฮีโร่ (F1–F6)</div>
             <div class="hero-cards-grid compact" id="respawn-hero-cards"></div>
             <div class="respawn-hero-skills" id="respawn-hero-skills"></div>
           </div>

@@ -861,6 +861,7 @@ export class PlayerController {
       else if (e.code === 'F3') { e.preventDefault(); this.callbacks.onLobbyQuickHero(HERO_ORDER[2]); }
       else if (e.code === 'F4') { e.preventDefault(); this.callbacks.onLobbyQuickHero(HERO_ORDER[3]); }
       else if (e.code === 'F5') { e.preventDefault(); this.callbacks.onLobbyQuickHero(HERO_ORDER[4]); }
+      else if (e.code === 'F6') { e.preventDefault(); this.callbacks.onLobbyQuickHero(HERO_ORDER[5]); }
       else if (!this.alive && this.inMatchMode && e.code === 'KeyQ') this.callbacks.onCycleHero(-1);
       else if (!this.alive && this.inMatchMode && e.code === 'KeyE') this.callbacks.onCycleHero(1);
     }
@@ -878,16 +879,17 @@ export class PlayerController {
       return;
     }
 
-    // Practice Range live hotkeys (F1-F5 Hero, F6 Reset CD, F7 Fill 100% Ult, F8 Next Primary Gun)
+    // Practice Range live hotkeys (F1-F6 Hero, F7 Reset CD, F8 Fill 100% Ult, F10 Next Primary Gun)
     if (this.practiceMode && this.inMatchMode && this.alive && !isTyping) {
       if (e.code === 'F1') { e.preventDefault(); this.callbacks.onPracticeSwitchHero(HERO_ORDER[0]); return; }
       if (e.code === 'F2') { e.preventDefault(); this.callbacks.onPracticeSwitchHero(HERO_ORDER[1]); return; }
       if (e.code === 'F3') { e.preventDefault(); this.callbacks.onPracticeSwitchHero(HERO_ORDER[2]); return; }
       if (e.code === 'F4') { e.preventDefault(); this.callbacks.onPracticeSwitchHero(HERO_ORDER[3]); return; }
       if (e.code === 'F5') { e.preventDefault(); this.callbacks.onPracticeSwitchHero(HERO_ORDER[4]); return; }
-      if (e.code === 'F6') { e.preventDefault(); this.callbacks.onPracticeResetCd(); return; }
-      if (e.code === 'F7') { e.preventDefault(); this.callbacks.onPracticeFillUlt(); return; }
-      if (e.code === 'F8') { e.preventDefault(); this.callbacks.onPracticeCycleWeapon(); return; }
+      if (e.code === 'F6') { e.preventDefault(); this.callbacks.onPracticeSwitchHero(HERO_ORDER[5]); return; }
+      if (e.code === 'F7') { e.preventDefault(); this.callbacks.onPracticeResetCd(); return; }
+      if (e.code === 'F8') { e.preventDefault(); this.callbacks.onPracticeFillUlt(); return; }
+      if (e.code === 'F10') { e.preventDefault(); this.callbacks.onPracticeCycleWeapon(); return; }
     }
 
     if (!this.isLocked || !this.alive) return;

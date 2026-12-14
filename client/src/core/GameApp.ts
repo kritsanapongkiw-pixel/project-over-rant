@@ -288,6 +288,7 @@ export class GameApp {
     if (heroId === 'aegis' && slot === 'q') return 'barricade';
     if (heroId === 'spark' && slot === 'q') return 'sentry';
     if (heroId === 'spark' && slot === 'x') return 'orbital';
+    if (heroId === 'clown' && slot === 'q') return 'jackbox';
     return null;
   }
 
@@ -396,6 +397,19 @@ export class GameApp {
       const safe = resolveBotHorizontalCollision(tx, py, tz, 0.5);
       const floorY = getSupportFloorY(safe.x, safe.z, py + 4);
       this.deployables.updatePlacementPreview('orbital', safe.x, floorY, safe.z, yaw, elapsed);
+    } else if (kind === 'jackbox') {
+      const fx = -Math.sin(yaw);
+      const fz = -Math.cos(yaw);
+      const wallCheck = rayIntersectArena([this.player.position.x, py + 0.8, this.player.position.z], [fx, 0, fz], 2.5);
+      const placeDist = wallCheck ? Math.max(0.75, wallCheck.dist - 0.55) : 2.3;
+      const safe = resolveBotHorizontalCollision(
+        this.player.position.x + fx * placeDist,
+        py,
+        this.player.position.z + fz * placeDist,
+        0.5
+      );
+      const floorY = getSupportFloorY(safe.x, safe.z, py + 1.0);
+      this.deployables.updatePlacementPreview('jackbox', safe.x, floorY, safe.z, yaw, elapsed);
     }
   }
 
@@ -412,7 +426,8 @@ export class GameApp {
     if (ready) {
       const hero = HEROES[this.hud.activeHeroInMatch];
       const style: 'throw' | 'pulse' | 'thrust' =
-        slot === 'e' && (hero.id === 'vanguard' || hero.id === 'spectre' || hero.id === 'pulse')
+        slot === 'e' &&
+        (hero.id === 'vanguard' || hero.id === 'spectre' || hero.id === 'pulse' || hero.id === 'clown')
           ? 'throw'
           : slot === 'q' || slot === 'f'
             ? 'thrust'
@@ -679,6 +694,8 @@ export class GameApp {
           msg.kind === 'reactive_shield' ||
           msg.kind === 'thruster_leap' ||
           msg.kind === 'railgun_equip' ||
+          msg.kind === 'clown_bounce' ||
+          msg.kind === 'clown_fiesta' ||
           msg.kind === 'pickup_health' ||
           msg.kind === 'pickup_armor' ||
           msg.kind === 'orb_pickup';
@@ -691,9 +708,17 @@ export class GameApp {
           pan = toSkill.dot(this.tmpCamRight);
         }
         this.audio.playSkillSfx(msg.kind, dist, pan);
-        if (msg.kind === 'mine_blast' || msg.kind === 'tripwire_blast' || msg.kind === 'orbital_strike') {
+        if (
+          msg.kind === 'mine_blast' ||
+          msg.kind === 'tripwire_blast' ||
+          msg.kind === 'orbital_strike' ||
+          msg.kind === 'clown_bomb_blast'
+        ) {
           this.effects.spawnExplosion(pos);
           if (dist < 16) this.player.addScreenShake((1 - dist / 16) * 0.38);
+        } else if (msg.kind === 'jackbox_pop' || msg.kind === 'clown_confetti') {
+          this.effects.spawnExplosion(pos);
+          if (dist < 12) this.player.addScreenShake((1 - dist / 12) * 0.3);
         } else if (msg.kind === 'meteor_slam') {
           this.effects.spawnExplosion(pos);
           if (dist < 14) this.player.addScreenShake((1 - dist / 14) * 0.42);
@@ -1028,10 +1053,12 @@ export class GameApp {
     // Show clean "Click to resume" pill when alive & playing without pointer lock (e.g. after auto-respawn)
     this.hud.setClickResumeHintVisible(canControl && this.player.alive && !this.player.isLocked && !this.hud.isChatOpen);
 
-    // Combine weapon mobility + Hero skill buffs/debuffs (Adrenaline +25%, Bloodlust +15%, Phantom Hunt +20%, Slow -30%, Enemy Dome -25%)
+    // Combine weapon mobility + Hero skill buffs/debuffs (Adrenaline/Fiesta +25%, Bloodlust/LastLaugh +15%/+20%, Phantom Hunt +20%, Slow -30%, Enemy Dome -25%)
     let speedMult = this.weapons.getMoveSpeedMultiplier();
-    if ((this.localSkills?.adrenalineMs ?? 0) > 0) speedMult *= 1.25;
-    if ((this.localSkills?.bloodlustMs ?? 0) > 0) speedMult *= 1.15;
+    if ((this.localSkills?.adrenalineMs ?? 0) > 0 || (this.localSkills?.clownFiestaMs ?? 0) > 0) speedMult *= 1.25;
+    if ((this.localSkills?.bloodlustMs ?? 0) > 0) {
+      speedMult *= this.hud.activeHeroInMatch === 'clown' ? 1.2 : 1.15;
+    }
     if (phantomHuntActive) speedMult *= 1.2;
     if ((this.localSkills?.slowedMs ?? 0) > 0) speedMult *= 0.7;
     if (this.localSkills?.inEnemyDome) speedMult *= 0.75;

@@ -148,6 +148,8 @@ interface ServerCombatant {
   reactiveShieldCdUntil: number;
   sparkFocusedTargetId: string | null;
   sparkFocusedUntil: number;
+  clownFiestaUntil: number;
+  clownPanicReadyAt: number;
   spawnProtectedUntil: number;
   posHistory: PositionHistorySample[];
   killStreak: number;
@@ -729,6 +731,7 @@ export class GameRoomDO extends DurableObject<Env> {
         player.eReadyAt = 0;
         player.fReadyAt = 0;
         player.railgunShots = 0;
+        player.clownFiestaUntil = 0;
       }
       if (isPrimaryWeaponId(msg.primaryWeapon)) {
         this.equipPrimaryFresh(player, msg.primaryWeapon);
@@ -846,6 +849,8 @@ export class GameRoomDO extends DurableObject<Env> {
       reactiveShieldCdUntil: 0,
       sparkFocusedTargetId: null,
       sparkFocusedUntil: 0,
+      clownFiestaUntil: 0,
+      clownPanicReadyAt: 0,
       spawnProtectedUntil: now + FFA_CONFIG.SPAWN_PROTECTION_MS,
       posHistory: [{ time: now, x: spawn.x, y: spawn.y, z: spawn.z, yaw: spawn.yaw, crouching: false }],
       killStreak: 0,
@@ -971,6 +976,8 @@ export class GameRoomDO extends DurableObject<Env> {
       reactiveShieldCdUntil: 0,
       sparkFocusedTargetId: null,
       sparkFocusedUntil: 0,
+      clownFiestaUntil: 0,
+      clownPanicReadyAt: 0,
       spawnProtectedUntil: now + FFA_CONFIG.SPAWN_PROTECTION_MS,
       posHistory: [{ time: now, x: spawn.x, y: spawn.y, z: spawn.z, yaw: spawn.yaw, crouching: false }],
       killStreak: 0,
@@ -1005,7 +1012,7 @@ export class GameRoomDO extends DurableObject<Env> {
       { label: 'STATIC_HIGH', hero: 'pulse' as HeroId, x: 0.0, y: 3.24, z: 0.0, strafeAmp: 0, strafeSpeed: 0, phase: 0 },
       { label: 'STRAFE_NEAR', hero: 'spectre' as HeroId, x: 0.0, y: 0.08, z: 6.2, strafeAmp: 3.2, strafeSpeed: 1.9, phase: 0.4 },
       { label: 'STRAFE_MID', hero: 'spark' as HeroId, x: 0.0, y: 0.08, z: -4.5, strafeAmp: 4.8, strafeSpeed: 2.3, phase: 1.7 },
-      { label: 'STRAFE_BRIDGE', hero: 'vanguard' as HeroId, x: 0.0, y: 3.24, z: 0.0, strafeAmp: 5.5, strafeSpeed: 1.5, phase: 3.1 }
+      { label: 'STRAFE_BRIDGE', hero: 'clown' as HeroId, x: 0.0, y: 3.24, z: 0.0, strafeAmp: 5.5, strafeSpeed: 1.5, phase: 3.1 }
     ];
     const now = Date.now();
     for (let i = 0; i < lanes.length; i++) {
@@ -1125,7 +1132,7 @@ export class GameRoomDO extends DurableObject<Env> {
   private addUltCharge(c: ServerCombatant, amount: number): void {
     // Do not accumulate ultimate while an active Ultimate is currently running
     const now = Date.now();
-    if (c.overdriveUntil > now || c.phantomHuntUntil > now || c.railgunShots > 0) return;
+    if (c.overdriveUntil > now || c.phantomHuntUntil > now || c.railgunShots > 0 || c.clownFiestaUntil > now) return;
     c.ultCharge = Math.min(100, c.ultCharge + amount);
   }
 
@@ -1148,6 +1155,17 @@ export class GameRoomDO extends DurableObject<Env> {
       if (d.kind === 'dome' && !this.isDeployableFriendly(d, c)) {
         const dist = Math.hypot(c.x - d.x, c.y - d.y, c.z - d.z);
         if (dist <= d.radius) return true;
+      }
+    }
+    return false;
+  }
+
+  private isInsideEnemyGas(c: ServerCombatant): boolean {
+    for (const d of this.deployables) {
+      if (d.kind === 'gas_cloud' && !this.isDeployableFriendly(d, c)) {
+        if (Math.abs(c.y - d.y) <= 3.0 && Math.hypot(c.x - d.x, c.z - d.z) <= d.radius) {
+          return true;
+        }
       }
     }
     return false;
@@ -1299,6 +1317,9 @@ export class GameRoomDO extends DurableObject<Env> {
     } else if (c.heroId === 'vanguard' && c.activeFlashId !== null) {
       const fl = this.deployables.find((d) => d.kind === 'flash_proj' && d.id === c.activeFlashId);
       if (fl) eRecastMs = Math.max(0, fl.expiresAt - now);
+    } else if (c.heroId === 'clown') {
+      const jb = this.deployables.find((d) => d.kind === 'jackbox' && d.ownerId === c.id && d.hp > 0);
+      if (jb) qRecastMs = Math.max(0, jb.expiresAt - now);
     }
 
     return {
@@ -1324,7 +1345,9 @@ export class GameRoomDO extends DurableObject<Env> {
       absorbMs: c.heroId === 'aegis' ? Math.max(0, c.nanoRepairAt - now) : 0,
       nearSentry: this.isNearOwnSentry(c),
       bloodlustMs: Math.max(0, c.bloodlustUntil - now),
-      reactiveShieldMs: Math.max(0, c.reactiveShieldUntil - now)
+      reactiveShieldMs: Math.max(0, c.reactiveShieldUntil - now),
+      clownFiestaMs: Math.max(0, c.clownFiestaUntil - now),
+      inGas: this.isInsideEnemyGas(c)
     };
   }
 
@@ -1472,11 +1495,17 @@ export class GameRoomDO extends DurableObject<Env> {
         return;
       }
     }
-    // Vanguard Bullet Overdrive grants +35% fire rate (+15% for bolt/pump AWP & M870) & infinite magazine
+    // Vanguard Bullet Overdrive (+35% / +15% & infinite mag) or MING THE CLOWN Fiesta (+25% / +12%)
     const overdriveActive = player.overdriveUntil > now;
-    const fireInterval = overdriveActive
-      ? def.fireIntervalMs / this.getOverdriveFireRateMult(equipped)
-      : def.fireIntervalMs;
+    const fiestaActive = player.clownFiestaUntil > now;
+    const fireRateMult = overdriveActive
+      ? this.getOverdriveFireRateMult(equipped)
+      : fiestaActive
+        ? equipped === 'awp' || equipped === 'm870'
+          ? 1.12
+          : 1.25
+        : 1.0;
+    const fireInterval = def.fireIntervalMs / fireRateMult;
     if (now - player.lastFireMs < fireInterval * 0.8) return;
 
     if (equipped === 'railgun') {
@@ -1714,6 +1743,18 @@ export class GameRoomDO extends DurableObject<Env> {
           kind: 'sentry_overclock',
           pos: [sen.x, sen.y + 0.85, sen.z]
         });
+        return;
+      }
+    }
+
+    if (c.heroId === 'clown' && slot === 'q') {
+      const jIdx = this.deployables.findIndex(
+        (d) => d.kind === 'jackbox' && d.ownerId === c.id && d.hp > 0
+      );
+      if (jIdx >= 0) {
+        const jb = this.deployables[jIdx];
+        this.deployables.splice(jIdx, 1);
+        this.detonateJackbox(jb, c, now);
         return;
       }
     }
@@ -2435,11 +2476,133 @@ export class GameRoomDO extends DurableObject<Env> {
           radius: 9.0
         });
       }
+    } else if (c.heroId === 'clown') {
+      if (slot === 'q') {
+        // Jack-in-the-Box (90 HP trap, 14s TTL, triggers at 4.2m or Recast Q -> 50 dmg + launch enemies!)
+        consumeCooldown();
+        this.removeOwnerDeployablesOfKind(c.id, 'jackbox');
+        const fwdX = -Math.sin(c.yaw);
+        const fwdZ = -Math.cos(c.yaw);
+        const wallCheck = rayIntersectArena([c.x, c.y + 0.8, c.z], [fwdX, 0, fwdZ], 2.5);
+        const placeDist = wallCheck ? Math.max(0.75, wallCheck.dist - 0.55) : 2.3;
+        const safe = resolveBotHorizontalCollision(c.x + fwdX * placeDist, c.y, c.z + fwdZ * placeDist, 0.5);
+        const floorY = getSupportFloorY(safe.x, safe.z, c.y + 1.0);
+        this.deployables.push({
+          id: this.nextDeployableId++,
+          kind: 'jackbox',
+          ownerId: c.id,
+          team: c.team,
+          heroId: 'clown',
+          x: safe.x,
+          y: floorY,
+          z: safe.z,
+          vx: 0,
+          vy: 0,
+          vz: 0,
+          yaw: c.yaw,
+          hp: 90,
+          maxHp: 90,
+          radius: 4.2,
+          expiresAt: now + 14_000,
+          nextActionAt: now + 600,
+          armedAt: now + 600
+        });
+        this.broadcast({
+          type: 'skill_fx',
+          casterId: c.id,
+          heroId: 'clown',
+          slot,
+          kind: 'jackbox_deploy',
+          pos: [safe.x, floorY + 0.4, safe.z]
+        });
+      } else if (slot === 'e') {
+        // Laughing Gas Grenade -> creates 5.2m emerald cloud (6.5s): 18 dmg/s + slow to enemies, +10 HP/s heal to allies!
+        consumeCooldown();
+        this.spawnProjectileDeployable('gas_proj', c, origin, dir, 19, 4.6, 920, 5.2, now);
+      } else if (slot === 'f') {
+        // Clown Bounce: high spring leap + drops a 0.85s mini-bomb at takeoff spot!
+        consumeCooldown();
+        c.lastLeapAt = now;
+        const fwdX = -Math.sin(c.yaw);
+        const fwdZ = -Math.cos(c.yaw);
+        let bounceDirX = fwdX;
+        let bounceDirZ = fwdZ;
+        if (rawMoveDir) {
+          const hLen = Math.hypot(rawMoveDir[0], rawMoveDir[2]);
+          if (hLen > 0.1) {
+            bounceDirX = rawMoveDir[0] / hLen;
+            bounceDirZ = rawMoveDir[2] / hLen;
+          }
+        }
+        const bombOrigin: Vec3Tuple = [c.x, c.y + 0.55, c.z];
+        this.spawnProjectileDeployable('clown_bomb', c, bombOrigin, [-bounceDirX, 0.25, -bounceDirZ], 1.6, 2.0, 850, 4.2, now);
+
+        const leapVec: Vec3Tuple = [bounceDirX * 10.2, 12.2, bounceDirZ * 10.2];
+        if (ws) {
+          this.sendTo(ws, { type: 'status_effect', kind: 'leap_impulse', vec: leapVec });
+        } else {
+          const safe = resolveBotHorizontalCollision(c.x + bounceDirX * 5.2, c.y + 2.4, c.z + bounceDirZ * 5.2);
+          c.x = safe.x;
+          c.z = safe.z;
+          c.y = Math.min(8.0, c.y + 3.2);
+          c.vy = 4.2;
+        }
+        this.broadcast({
+          type: 'skill_fx',
+          casterId: c.id,
+          heroId: 'clown',
+          slot,
+          kind: 'clown_bounce',
+          pos: [c.x, c.y + 0.3, c.z]
+        });
+      } else if (slot === 'x') {
+        // Clown Fiesta: spawns 3 running Clown Decoys + +50 temp armor + +25% speed/fire-rate for 7s!
+        consumeCooldown();
+        c.clownFiestaUntil = now + 7000;
+        c.armor = Math.min(FFA_CONFIG.MAX_TEMP_ARMOR, c.armor + 50);
+        const angles = [-0.48, 0, 0.48];
+        for (const offset of angles) {
+          const dYaw = c.yaw + offset;
+          const dx = -Math.sin(dYaw);
+          const dz = -Math.cos(dYaw);
+          const safe = resolveBotHorizontalCollision(c.x + dx * 1.15, c.y, c.z + dz * 1.15, 0.4);
+          const floorY = getSupportFloorY(safe.x, safe.z, c.y + 0.5);
+          this.deployables.push({
+            id: this.nextDeployableId++,
+            kind: 'decoy',
+            ownerId: c.id,
+            team: c.team,
+            heroId: 'clown',
+            x: safe.x,
+            y: floorY,
+            z: safe.z,
+            vx: dx * 6.8,
+            vy: 0,
+            vz: dz * 6.8,
+            yaw: dYaw,
+            hp: 45,
+            maxHp: 45,
+            radius: 0.65,
+            expiresAt: now + 5000,
+            nextActionAt: now + 5000,
+            armedAt: now
+          });
+        }
+        this.broadcast({
+          type: 'skill_fx',
+          casterId: c.id,
+          heroId: 'clown',
+          slot,
+          kind: 'clown_fiesta',
+          pos: [c.x, c.y + 1.1, c.z],
+          radius: 4.5
+        });
+      }
     }
   }
 
   private spawnProjectileDeployable(
-    kind: 'flash_proj' | 'emp_proj',
+    kind: 'flash_proj' | 'emp_proj' | 'gas_proj' | 'clown_bomb',
     owner: ServerCombatant,
     origin: Vec3Tuple,
     dir: Vec3Tuple,
@@ -2536,6 +2699,8 @@ export class GameRoomDO extends DurableObject<Env> {
           boxHit = rayIntersectCustomBox(origin, dir, maxDist, dep.x, dep.y + 0.55, dep.z, 0.9, 1.0, 0.9, 0);
         } else if (dep.kind === 'mine') {
           boxHit = rayIntersectCustomBox(origin, dir, maxDist, dep.x, dep.y + 0.12, dep.z, 0.55, 0.28, 0.55, 0);
+        } else if (dep.kind === 'jackbox') {
+          boxHit = rayIntersectCustomBox(origin, dir, maxDist, dep.x, dep.y + 0.4, dep.z, 0.78, 0.78, 0.78, dep.yaw);
         } else if (dep.kind === 'decoy') {
           boxHit = rayIntersectCustomBox(origin, dir, maxDist, dep.x, dep.y + 0.95, dep.z, 0.72, 1.85, 0.56, dep.yaw);
         }
@@ -2602,20 +2767,50 @@ export class GameRoomDO extends DurableObject<Env> {
       } else if (hitDeployable && hitDeployable.dist <= maxDist) {
         const dep = hitDeployable.dep;
         if (dep.kind === 'decoy') {
-          // Shooting MING GAY KING's Shadow Decoy pops it into violet smoke & reveals the shooter for 3.5s!
           dep.hp = 0;
           const idx = this.deployables.indexOf(dep);
           if (idx >= 0) this.deployables.splice(idx, 1);
           impacts.push({ point: hitDeployable.point, normal: hitDeployable.normal, flesh: false });
           this.revealTargetFor(shooter, dep.ownerId, dep.team, now + 3500);
-          this.broadcast({
-            type: 'skill_fx',
-            casterId: dep.ownerId,
-            heroId: 'spectre',
-            slot: 'q',
-            kind: 'decoy_pop',
-            pos: [dep.x, dep.y + 1.0, dep.z]
-          });
+
+          if (dep.heroId === 'clown') {
+            // Shooting MING THE CLOWN's Fiesta Decoy pops into confetti blast + retaliates with prank damage!
+            const popPos: Vec3Tuple = [dep.x, dep.y + 1.0, dep.z];
+            this.broadcast({
+              type: 'skill_fx',
+              casterId: dep.ownerId,
+              heroId: 'clown',
+              slot: 'x',
+              kind: 'clown_confetti',
+              pos: popPos,
+              radius: 4.2
+            });
+            const depOwner = this.combatants.get(dep.ownerId);
+            if (depOwner) {
+              let shooterHitByAoe = false;
+              for (const other of this.combatants.values()) {
+                if (!other.alive || this.isDeployableFriendly(dep, other)) continue;
+                const d = Math.hypot(other.x - dep.x, other.y + 0.9 - popPos[1], other.z - dep.z);
+                if (d <= 4.2 && hasArenaLineOfSight(popPos, [other.x, other.y + 1.0, other.z])) {
+                  if (other.id === shooter.id) shooterHitByAoe = true;
+                  this.applyCombatDamage(depOwner, other.id, 40, 'torso', 'CLOWN CLONE', popPos, now);
+                }
+              }
+              if (!shooterHitByAoe && shooter.alive && !this.isDeployableFriendly(dep, shooter)) {
+                this.applyCombatDamage(depOwner, shooter.id, 25, 'torso', 'CLOWN PRANK', popPos, now);
+              }
+            }
+          } else {
+            // Shooting MING GAY KING's Shadow Decoy pops it into violet smoke & reveals the shooter for 3.5s!
+            this.broadcast({
+              type: 'skill_fx',
+              casterId: dep.ownerId,
+              heroId: 'spectre',
+              slot: 'q',
+              kind: 'decoy_pop',
+              pos: [dep.x, dep.y + 1.0, dep.z]
+            });
+          }
         } else {
           dep.hp -= def.damage;
           impacts.push({ point: hitDeployable.point, normal: hitDeployable.normal, flesh: false });
@@ -2844,6 +3039,21 @@ export class GameRoomDO extends DurableObject<Env> {
       });
     }
 
+    // MING THE CLOWN Passive (Last Laugh): dropping below 50 HP grants +20% panic speed burst for 2.5s (12s CD)
+    if (!died && victim.heroId === 'clown' && victim.hp < 50 && now >= victim.clownPanicReadyAt) {
+      victim.clownPanicReadyAt = now + 12_000;
+      victim.bloodlustUntil = Math.max(victim.bloodlustUntil, now + 2500);
+      this.broadcast({
+        type: 'skill_fx',
+        casterId: victim.id,
+        heroId: 'clown',
+        slot: 'f',
+        kind: 'clown_confetti',
+        pos: [victim.x, victim.y + 1.1, victim.z],
+        radius: 2.4
+      });
+    }
+
     // On-Hit Hero Passives & Synergies
     if (attacker.id !== victim.id && effectiveDamage > 0) {
       // Vanguard F Adrenaline Surge: 20% Lifesteal on damage dealt!
@@ -2972,6 +3182,29 @@ export class GameRoomDO extends DurableObject<Env> {
             kind: 'cloak',
             pos: [attacker.x, attacker.y + 1.0, attacker.z]
           });
+        }
+
+        // MING THE CLOWN Passive (Last Laugh): kills detonate a 4.5m confetti blast around the corpse for 30 AoE dmg!
+        if (attacker.heroId === 'clown' && weaponTag !== 'CONFETTI') {
+          const blastPos: Vec3Tuple = [victim.x, victim.y + 0.9, victim.z];
+          this.broadcast({
+            type: 'skill_fx',
+            casterId: attacker.id,
+            heroId: 'clown',
+            slot: 'x',
+            kind: 'clown_confetti',
+            pos: blastPos,
+            radius: 4.5
+          });
+          for (const other of this.combatants.values()) {
+            if (!other.alive || other.id === attacker.id || other.id === victim.id || this.isAlly(attacker, other)) {
+              continue;
+            }
+            const d = Math.hypot(other.x - victim.x, other.y + 0.9 - blastPos[1], other.z - victim.z);
+            if (d <= 4.5 && hasArenaLineOfSight(blastPos, [other.x, other.y + 1.0, other.z])) {
+              this.applyCombatDamage(attacker, other.id, 30, 'torso', 'CONFETTI', blastPos, now);
+            }
+          }
         }
 
         if (!attacker.isBot) {
@@ -3314,7 +3547,7 @@ export class GameRoomDO extends DurableObject<Env> {
       for (const c of this.combatants.values()) {
         if (!c.alive || c.ultCharge >= 100) continue;
         // Never waste Energy Orbs while an active Ultimate is currently running
-        if (c.overdriveUntil > now || c.phantomHuntUntil > now || c.railgunShots > 0) continue;
+        if (c.overdriveUntil > now || c.phantomHuntUntil > now || c.railgunShots > 0 || c.clownFiestaUntil > now) continue;
         const dist = Math.hypot(c.x - orb.x, c.y + 0.85 - orb.y, c.z - orb.z);
         if (dist <= FFA_CONFIG.ORB_PICKUP_RADIUS) {
           orb.respawnAt = now + FFA_CONFIG.ORB_RESPAWN_MS;
@@ -3338,8 +3571,8 @@ export class GameRoomDO extends DurableObject<Env> {
       const d = this.deployables[i];
       const owner = this.combatants.get(d.ownerId);
 
-      // Projectile bounce physics (Flashbang & EMP Grenade)
-      if (d.kind === 'flash_proj' || d.kind === 'emp_proj') {
+      // Projectile bounce physics (Flashbang, EMP Grenade, Clown Laughing Gas & Mini-Bomb)
+      if (d.kind === 'flash_proj' || d.kind === 'emp_proj' || d.kind === 'gas_proj' || d.kind === 'clown_bomb') {
         d.vy -= 24 * dt;
         d.x += d.vx * dt;
         d.y += d.vy * dt;
@@ -3365,8 +3598,41 @@ export class GameRoomDO extends DurableObject<Env> {
           if (d.kind === 'flash_proj') {
             if (owner && owner.activeFlashId === d.id) owner.activeFlashId = null;
             this.detonateFlashbang(d, now, false);
-          } else {
+          } else if (d.kind === 'emp_proj') {
             this.detonateEMP(d, owner, now);
+          } else if (d.kind === 'gas_proj') {
+            const gFloor = getSupportFloorY(d.x, d.z, d.y + 0.4);
+            this.deployables.push({
+              id: this.nextDeployableId++,
+              kind: 'gas_cloud',
+              ownerId: d.ownerId,
+              team: d.team,
+              heroId: 'clown',
+              x: d.x,
+              y: gFloor,
+              z: d.z,
+              vx: 0,
+              vy: 0,
+              vz: 0,
+              yaw: 0,
+              hp: 9999,
+              maxHp: 9999,
+              radius: d.radius,
+              expiresAt: now + 6500,
+              nextActionAt: now + 220,
+              armedAt: now
+            });
+            this.broadcast({
+              type: 'skill_fx',
+              casterId: d.ownerId,
+              heroId: 'clown',
+              slot: 'e',
+              kind: 'gas_burst',
+              pos: [d.x, gFloor + 0.8, d.z],
+              radius: d.radius
+            });
+          } else {
+            this.detonateClownBomb(d, owner, now);
           }
           this.deployables.splice(i, 1);
         }
@@ -3546,6 +3812,45 @@ export class GameRoomDO extends DurableObject<Env> {
         continue;
       }
 
+      // MING THE CLOWN Jack-in-the-Box: pops when an enemy gets within 4.2m (with LOS) -> 50 dmg + launch!
+      if (d.kind === 'jackbox' && owner && now >= d.armedAt) {
+        const boxEye: Vec3Tuple = [d.x, d.y + 0.45, d.z];
+        let triggered = false;
+        for (const c of this.combatants.values()) {
+          if (!c.alive || this.isDeployableFriendly(d, c)) continue;
+          if (Math.abs(c.y - d.y) > 2.4) continue;
+          const dist = Math.hypot(c.x - d.x, c.y + 0.6 - d.y, c.z - d.z);
+          if (dist <= d.radius && hasArenaLineOfSight(boxEye, [c.x, c.y + 0.9, c.z])) {
+            triggered = true;
+            break;
+          }
+        }
+        if (triggered) {
+          this.detonateJackbox(d, owner, now);
+          d.hp = 0;
+          this.deployables.splice(i, 1);
+        }
+        continue;
+      }
+
+      // MING THE CLOWN Laughing Gas Cloud: 9 dmg/0.5s + slow to enemies; +5 HP/0.5s heal to owner & TDM allies!
+      if (d.kind === 'gas_cloud' && now >= d.nextActionAt) {
+        d.nextActionAt = now + 500;
+        const center: Vec3Tuple = [d.x, d.y + 0.85, d.z];
+        for (const c of this.combatants.values()) {
+          if (!c.alive || Math.abs(c.y - d.y) > 3.0) continue;
+          const dist = Math.hypot(c.x - d.x, c.z - d.z);
+          if (dist > d.radius) continue;
+          if (this.isDeployableFriendly(d, c)) {
+            c.hp = Math.min(FFA_CONFIG.MAX_HP, c.hp + 5);
+          } else if (owner) {
+            c.slowedUntil = Math.max(c.slowedUntil, now + 700);
+            this.applyCombatDamage(owner, c.id, 9, 'torso', 'LAUGH GAS', center, now);
+          }
+        }
+        continue;
+      }
+
       // Spark Orbital Barrage: 9m plasma sky-beam smoothly tracking closest enemy within 12m at 3.2 m/s!
       if (d.kind === 'orbital' && owner) {
         let nearestEnemy: ServerCombatant | null = null;
@@ -3618,6 +3923,79 @@ export class GameRoomDO extends DurableObject<Env> {
           center,
           now
         );
+      }
+    }
+  }
+
+  private detonateJackbox(d: ServerDeployable, owner: ServerCombatant, now: number): void {
+    const boxEye: Vec3Tuple = [d.x, d.y + 0.45, d.z];
+    const center: Vec3Tuple = [d.x, d.y + 0.4, d.z];
+    this.broadcast({
+      type: 'skill_fx',
+      casterId: d.ownerId,
+      heroId: 'clown',
+      slot: 'q',
+      kind: 'jackbox_pop',
+      pos: center,
+      radius: 4.6
+    });
+    for (const c of this.combatants.values()) {
+      if (!c.alive || this.isDeployableFriendly(d, c) || now < c.spawnProtectedUntil) continue;
+      if (Math.abs(c.y - d.y) > 2.6) continue;
+      const dx = c.x - d.x;
+      const dz = c.z - d.z;
+      const dist = Math.hypot(dx, c.y + 0.7 - d.y, dz);
+      if (dist <= 4.6 && hasArenaLineOfSight(boxEye, [c.x, c.y + 0.9, c.z])) {
+        const hDist = Math.hypot(dx, dz) || 1;
+        const pushVec: Vec3Tuple = [(dx / hDist) * 8.5, 11.5, (dz / hDist) * 8.5];
+        c.slowedUntil = Math.max(c.slowedUntil, now + 2000);
+        c.lastLeapAt = now;
+        if (!c.isBot) {
+          const cws = this.sockets.get(c.id);
+          if (cws) this.sendTo(cws, { type: 'status_effect', kind: 'knockback', vec: pushVec });
+        } else {
+          const pushed = resolveBotHorizontalCollision(c.x + (dx / hDist) * 2.2, c.y + 1.5, c.z + (dz / hDist) * 2.2);
+          c.x = pushed.x;
+          c.z = pushed.z;
+          c.y = Math.min(7.5, c.y + 2.4);
+          c.vy = 6.0;
+        }
+        this.applyCombatDamage(owner, c.id, 50, 'torso', 'JACKBOX', center, now);
+      }
+    }
+  }
+
+  private detonateClownBomb(d: ServerDeployable, owner: ServerCombatant | undefined, now: number): void {
+    const center: Vec3Tuple = [d.x, d.y + 0.35, d.z];
+    this.broadcast({
+      type: 'skill_fx',
+      casterId: d.ownerId,
+      heroId: 'clown',
+      slot: 'f',
+      kind: 'clown_bomb_blast',
+      pos: center,
+      radius: d.radius
+    });
+    if (!owner) return;
+    for (const c of this.combatants.values()) {
+      if (!c.alive || this.isDeployableFriendly(d, c) || now < c.spawnProtectedUntil) continue;
+      const dx = c.x - d.x;
+      const dz = c.z - d.z;
+      const dist = Math.hypot(dx, c.y + 0.8 - d.y, dz);
+      if (dist <= d.radius && hasArenaLineOfSight(center, [c.x, c.y + 0.9, c.z])) {
+        const falloff = Math.max(0.5, 1 - dist / d.radius);
+        const hDist = Math.hypot(dx, dz) || 1;
+        if (!c.isBot) {
+          const cws = this.sockets.get(c.id);
+          if (cws) {
+            this.sendTo(cws, {
+              type: 'status_effect',
+              kind: 'knockback',
+              vec: [(dx / hDist) * 9.5, 5.2, (dz / hDist) * 9.5]
+            });
+          }
+        }
+        this.applyCombatDamage(owner, c.id, Math.round(45 * falloff), 'torso', 'CLOWN BOMB', center, now);
       }
     }
   }
@@ -3698,7 +4076,15 @@ export class GameRoomDO extends DurableObject<Env> {
       const other = this.deployables[j];
       if (other.id === d.id || other.ownerId === d.ownerId) continue;
       if (this.settings.mode === 'tdm' && d.team !== 'none' && other.team === d.team) continue;
-      if (other.kind === 'orbital' || other.kind === 'flash_proj' || other.kind === 'emp_proj') continue;
+      if (
+        other.kind === 'orbital' ||
+        other.kind === 'flash_proj' ||
+        other.kind === 'emp_proj' ||
+        other.kind === 'gas_proj' ||
+        other.kind === 'clown_bomb'
+      ) {
+        continue;
+      }
       const dist = Math.hypot(other.x - d.x, other.y - d.y, other.z - d.z);
       if (dist <= d.radius + 1.5) {
         this.deployables.splice(j, 1);
@@ -3824,6 +4210,7 @@ export class GameRoomDO extends DurableObject<Env> {
     c.reactiveShieldUntil = 0;
     c.sparkFocusedTargetId = null;
     c.sparkFocusedUntil = 0;
+    c.clownFiestaUntil = 0;
     c.spawnProtectedUntil = c.practiceLane ? 0 : now + FFA_CONFIG.SPAWN_PROTECTION_MS;
     c.posHistory = [{ time: now, x: spawn.x, y: spawn.y, z: spawn.z, yaw: spawn.yaw, crouching: false }];
     c.qCharges = HEROES[c.heroId].skills.q.maxCharges;
@@ -3936,7 +4323,7 @@ export class GameRoomDO extends DurableObject<Env> {
       const wDef = WEAPONS[activeWeaponId];
       const slowMult = (bot.slowedUntil > now ? 0.7 : 1.0) * (this.isInsideEnemyDome(bot) ? 0.75 : 1.0);
       const buffMult =
-        (bot.adrenalineUntil > now ? 1.25 : bot.phantomHuntUntil > now ? 1.2 : 1.0) *
+        (bot.adrenalineUntil > now || bot.clownFiestaUntil > now ? 1.25 : bot.phantomHuntUntil > now ? 1.2 : 1.0) *
         (bot.bloodlustUntil > now ? 1.15 : 1.0);
       let moveX = 0;
       let moveZ = 0;
@@ -4078,9 +4465,13 @@ export class GameRoomDO extends DurableObject<Env> {
 
         if (bot.reloadingUntil <= now && now >= bot.botReactionUntil && now >= bot.botBurstPauseUntil) {
           const overdriveActive = bot.overdriveUntil > now;
-          const rawInterval = overdriveActive
-            ? wDef.fireIntervalMs / this.getOverdriveFireRateMult(activeWeaponId)
-            : wDef.fireIntervalMs;
+          const fiestaActive = bot.clownFiestaUntil > now;
+          const botRateMult = overdriveActive
+            ? this.getOverdriveFireRateMult(activeWeaponId)
+            : fiestaActive
+              ? 1.25
+              : 1.0;
+          const rawInterval = wDef.fireIntervalMs / botRateMult;
           const interval = Math.max(rawInterval, 110);
           if (now - bot.lastFireMs >= interval) {
             if (bot.railgunShots === 0 && !overdriveActive && bot.primaryAmmo <= 0) {
@@ -4156,6 +4547,7 @@ export class GameRoomDO extends DurableObject<Env> {
       bot.ultCharge < 100 &&
       bot.overdriveUntil <= now &&
       bot.phantomHuntUntil <= now &&
+      bot.clownFiestaUntil <= now &&
       bot.railgunShots === 0
     ) {
       let best: Vec3Tuple | null = null;
@@ -4246,6 +4638,10 @@ export class GameRoomDO extends DurableObject<Env> {
       this.handleCastSkill(bot, 'f', botEye, fwd, undefined, now);
       bot.botNextSkillAt = now + 5000;
       return;
+    } else if (bot.heroId === 'clown' && bot.qCharges > 0 && Math.random() < 0.35) {
+      this.handleCastSkill(bot, 'q', botEye, fwd, undefined, now);
+      bot.botNextSkillAt = now + 6000;
+      return;
     }
 
     bot.botNextSkillAt = now + 2600 + Math.random() * 2400;
@@ -4286,6 +4682,10 @@ export class GameRoomDO extends DurableObject<Env> {
       if (bot.heroId === 'spark' && hDist >= 5 && hDist < 34) {
         const groundDir = normalizeVec3([enemy.x - bot.x, enemy.y - (bot.y + 1.5), enemy.z - bot.z]) ?? aimDir;
         this.handleCastSkill(bot, 'x', botEye, groundDir, moveDir, now);
+        return;
+      }
+      if (bot.heroId === 'clown' && hDist < 24) {
+        this.handleCastSkill(bot, 'x', botEye, aimDir, moveDir, now);
         return;
       }
     }
@@ -4345,6 +4745,15 @@ export class GameRoomDO extends DurableObject<Env> {
       } else if (now >= bot.fReadyAt && hDist > 16) {
         const upDir = normalizeVec3([aimDir[0], 0.28, aimDir[2]]) ?? aimDir;
         this.handleCastSkill(bot, 'f', botEye, upDir, moveDir, now);
+      }
+    } else if (bot.heroId === 'clown') {
+      if (now >= bot.eReadyAt && hDist >= 5 && hDist <= 22) {
+        const gasDir = normalizeVec3([aimDir[0], aimDir[1] + 0.14, aimDir[2]]) ?? aimDir;
+        this.handleCastSkill(bot, 'e', botEye, gasDir, moveDir, now);
+      } else if (now >= bot.fReadyAt && (bot.hp < 65 || hDist < 7.5)) {
+        this.handleCastSkill(bot, 'f', botEye, aimDir, moveDir, now);
+      } else if (bot.qCharges > 0 && hDist < 14) {
+        this.handleCastSkill(bot, 'q', botEye, aimDir, moveDir, now);
       }
     }
   }
@@ -4525,7 +4934,7 @@ export class GameRoomDO extends DurableObject<Env> {
         inSmoke: this.isInsideAnySmoke(c),
         revealed: false,
         overdrive: c.overdriveUntil > now,
-        adrenaline: c.adrenalineUntil > now,
+        adrenaline: c.adrenalineUntil > now || c.clownFiestaUntil > now,
         silenced: c.silencedUntil > now,
         slowed: c.slowedUntil > now || this.isInsideEnemyDome(c),
         flashed: c.flashedUntil > now,
