@@ -16,15 +16,15 @@ const STAND_HEIGHT = FFA_CONFIG.STAND_HEIGHT;
 const CROUCH_HEIGHT = FFA_CONFIG.CROUCH_HEIGHT;
 const STAND_EYE = FFA_CONFIG.STAND_EYE;
 const CROUCH_EYE = FFA_CONFIG.CROUCH_EYE;
-const WALK_SPEED = 7.0;
-const SPRINT_SPEED = 9.5;
-const CROUCH_SPEED = 3.8;
-const ADS_SPEED = 4.3;
+const WALK_SPEED = 6.3;
+const SPRINT_SPEED = 8.6;
+const CROUCH_SPEED = 3.4;
+const ADS_SPEED = 3.9;
 const JUMP_VELOCITY = 9.2;
 const PHYSICS_SUBSTEPS = 4;
 const SLIDE_DURATION = 0.55;
 const SLIDE_COOLDOWN = 1.2;
-const SLIDE_INITIAL_SPEED = 14.6;
+const SLIDE_INITIAL_SPEED = 13.4;
 const SENT_POS_RING_SIZE = 32;
 
 interface SentPosSample {
@@ -508,8 +508,9 @@ export class PlayerController {
 
     const desiredEye = this.slideTimer > 0 ? CROUCH_EYE - 0.14 : this.isCrouching ? CROUCH_EYE : STAND_EYE;
     const desiredTop = (this.isCrouching ? CROUCH_HEIGHT : STAND_HEIGHT) - PLAYER_RADIUS;
-    this.currentEyeHeight = THREE.MathUtils.lerp(this.currentEyeHeight, desiredEye, Math.min(1, dt * 14));
-    this.currentCapsuleTop = THREE.MathUtils.lerp(this.currentCapsuleTop, desiredTop, Math.min(1, dt * 14));
+    const stanceBlend = 1 - Math.exp(-14 * dt);
+    this.currentEyeHeight = THREE.MathUtils.lerp(this.currentEyeHeight, desiredEye, stanceBlend);
+    this.currentCapsuleTop = THREE.MathUtils.lerp(this.currentCapsuleTop, desiredTop, stanceBlend);
     this.capsule.end.y = this.capsule.start.y + (this.currentCapsuleTop - PLAYER_RADIUS);
 
     // Spark Grapple Hook tether pull
@@ -575,14 +576,18 @@ export class PlayerController {
       else if (this.isSprinting) maxSpeed = SPRINT_SPEED;
       maxSpeed *= speedMultiplier;
 
+      // Frame-rate independent exponential accel/decel: crisp start, gentle glide-to-stop (identical feel at 30-144 FPS)
+      const hasInput = this.moveWish.lengthSq() > 0.01;
       if (this.onGround) {
         this.coyoteTimer = 0.095;
-        this.velocity.x = THREE.MathUtils.lerp(this.velocity.x, this.moveWish.x * maxSpeed, Math.min(1, 16.5 * dt));
-        this.velocity.z = THREE.MathUtils.lerp(this.velocity.z, this.moveWish.z * maxSpeed, Math.min(1, 16.5 * dt));
+        const groundBlend = 1 - Math.exp(-(hasInput ? 12.0 : 9.5) * dt);
+        this.velocity.x += (this.moveWish.x * maxSpeed - this.velocity.x) * groundBlend;
+        this.velocity.z += (this.moveWish.z * maxSpeed - this.velocity.z) * groundBlend;
       } else {
         this.coyoteTimer = Math.max(0, this.coyoteTimer - dt);
-        this.velocity.x = THREE.MathUtils.lerp(this.velocity.x, this.moveWish.x * maxSpeed, Math.min(1, 5.4 * dt));
-        this.velocity.z = THREE.MathUtils.lerp(this.velocity.z, this.moveWish.z * maxSpeed, Math.min(1, 5.4 * dt));
+        const airBlend = 1 - Math.exp(-(hasInput ? 4.6 : 1.2) * dt);
+        this.velocity.x += (this.moveWish.x * maxSpeed - this.velocity.x) * airBlend;
+        this.velocity.z += (this.moveWish.z * maxSpeed - this.velocity.z) * airBlend;
       }
 
       if (this.keys.has('Space') && this.coyoteTimer > 0) {
@@ -652,31 +657,33 @@ export class PlayerController {
     this.camLandVel += (-155 * this.camLandDip - 17 * this.camLandVel) * dt;
     this.camLandDip = THREE.MathUtils.clamp(this.camLandDip + this.camLandVel * dt, -0.05, 0.22);
 
-    // Subtle organic walk/sprint head-bob (damped near zero while aiming ADS for precision!)
+    // Subtle organic walk/sprint head-bob (frame-rate independent exponential smoothing, damped in ADS!)
     const hSpeed = this.getHorizontalSpeed();
-    if (this.onGround && this.slideTimer <= 0 && hSpeed > 0.5) {
-      this.camBobTimer += dt * (this.isSprinting ? 11.4 : this.isCrouching ? 6.6 : 8.4);
-      const bobMult = Math.min(1, hSpeed / 7.5) * (this.isAiming ? 0.14 : 1.0);
-      const ampY = (this.isSprinting ? 0.044 : this.isCrouching ? 0.016 : 0.025) * bobMult;
-      const ampR = (this.isSprinting ? 0.008 : 0.0035) * bobMult;
-      this.camBobY = THREE.MathUtils.lerp(this.camBobY, Math.sin(this.camBobTimer * 2) * ampY, Math.min(1, dt * 14));
-      this.camBobRoll = THREE.MathUtils.lerp(this.camBobRoll, Math.cos(this.camBobTimer) * ampR, Math.min(1, dt * 14));
+    const bobBlend = 1 - Math.exp(-14 * dt);
+    const settleBlend = 1 - Math.exp(-12 * dt);
+    if (this.onGround && this.slideTimer <= 0 && hSpeed > 0.45) {
+      this.camBobTimer += dt * (this.isSprinting ? 10.6 : this.isCrouching ? 6.2 : 8.0);
+      const bobMult = Math.min(1, hSpeed / 6.5) * (this.isAiming ? 0.14 : 1.0);
+      const ampY = (this.isSprinting ? 0.04 : this.isCrouching ? 0.015 : 0.023) * bobMult;
+      const ampR = (this.isSprinting ? 0.0075 : 0.0032) * bobMult;
+      this.camBobY = THREE.MathUtils.lerp(this.camBobY, Math.sin(this.camBobTimer * 2) * ampY, bobBlend);
+      this.camBobRoll = THREE.MathUtils.lerp(this.camBobRoll, Math.cos(this.camBobTimer) * ampR, bobBlend);
     } else {
-      this.camBobY = THREE.MathUtils.lerp(this.camBobY, 0, Math.min(1, dt * 12));
-      this.camBobRoll = THREE.MathUtils.lerp(this.camBobRoll, 0, Math.min(1, dt * 12));
+      this.camBobY = THREE.MathUtils.lerp(this.camBobY, 0, settleBlend);
+      this.camBobRoll = THREE.MathUtils.lerp(this.camBobRoll, 0, settleBlend);
     }
 
     // Subtle arcade strafe roll tilt (±1.6 deg) + crisp Tactical Slide bank
     const sInput = (this.keys.has('KeyD') ? 1 : 0) - (this.keys.has('KeyA') ? 1 : 0);
-    this.strafeInputVal = THREE.MathUtils.lerp(this.strafeInputVal, sInput, Math.min(1, dt * 12));
+    this.strafeInputVal = THREE.MathUtils.lerp(this.strafeInputVal, sInput, settleBlend);
     const targetRoll = this.slideTimer > 0 ? 0.068 : this.isAiming ? 0 : -sInput * 0.026;
-    this.strafeRoll = THREE.MathUtils.lerp(this.strafeRoll, targetRoll, Math.min(1, dt * 10));
-    this.fovPunch = THREE.MathUtils.lerp(this.fovPunch, 0, Math.min(1, dt * 7.5));
+    this.strafeRoll = THREE.MathUtils.lerp(this.strafeRoll, targetRoll, 1 - Math.exp(-10 * dt));
+    this.fovPunch = THREE.MathUtils.lerp(this.fovPunch, 0, 1 - Math.exp(-7.5 * dt));
 
     if (this.onGround && !this.isCrouching && this.slideTimer <= 0 && !silentFootsteps) {
       const moved = Math.hypot(this.position.x - prevX, this.position.z - prevZ);
       this.footstepDist += moved;
-      const stride = this.isSprinting ? 2.55 : 2.15;
+      const stride = this.isSprinting ? 2.4 : 2.05;
       if (this.footstepDist >= stride) {
         this.footstepDist = 0;
         this.audio.playFootstep(arena.isElevatedMetalSurface(this.position));
@@ -686,8 +693,9 @@ export class PlayerController {
     const finalFov = targetFov + (this.isSprinting ? 4.5 : 0) + (this.slideTimer > 0 ? 6.5 : 0) + this.fovPunch;
     this.syncCamera(dt, finalFov);
 
-    this.lookDeltaX = THREE.MathUtils.lerp(this.lookDeltaX, 0, Math.min(1, dt * 16));
-    this.lookDeltaY = THREE.MathUtils.lerp(this.lookDeltaY, 0, Math.min(1, dt * 16));
+    const lookDecay = 1 - Math.exp(-16 * dt);
+    this.lookDeltaX = THREE.MathUtils.lerp(this.lookDeltaX, 0, lookDecay);
+    this.lookDeltaY = THREE.MathUtils.lerp(this.lookDeltaY, 0, lookDecay);
   }
 
   private canStandUp(octree: Octree): boolean {
@@ -732,7 +740,7 @@ export class PlayerController {
   }
 
   private syncCamera(dt: number, targetFov: number): void {
-    const nextFov = dt > 0 ? THREE.MathUtils.lerp(this.camera.fov, targetFov, Math.min(1, dt * 16)) : targetFov;
+    const nextFov = dt > 0 ? THREE.MathUtils.lerp(this.camera.fov, targetFov, 1 - Math.exp(-16 * dt)) : targetFov;
     if (Math.abs(this.camera.fov - nextFov) > 0.002) {
       this.camera.fov = nextFov;
       this.camera.updateProjectionMatrix();
@@ -753,7 +761,7 @@ export class PlayerController {
     this.camera.rotation.z = THREE.MathUtils.lerp(
       this.camera.rotation.z,
       this.strafeRoll + this.camBobRoll,
-      dt > 0 ? Math.min(1, dt * 12) : 1
+      dt > 0 ? 1 - Math.exp(-12 * dt) : 1
     );
     this.camera.updateMatrixWorld(true);
   }

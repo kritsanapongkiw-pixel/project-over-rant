@@ -79,6 +79,8 @@ interface RemoteEntity {
   lastCrouching: boolean;
   lastYaw: number;
   lastPos: THREE.Vector3;
+  renderPos: THREE.Vector3;
+  renderYaw: number;
 }
 
 const GRAPPLE_CABLE_GEO = new THREE.CylinderGeometry(0.032, 0.032, 1, 5, 1, true);
@@ -187,7 +189,9 @@ export class RemoteEntitiesManager {
           lastAlive: p.alive,
           lastCrouching: p.crouching,
           lastYaw: p.yaw,
-          lastPos: new THREE.Vector3(p.x, p.y, p.z)
+          lastPos: new THREE.Vector3(p.x, p.y, p.z),
+          renderPos: new THREE.Vector3(p.x, p.y, p.z),
+          renderYaw: p.yaw
         };
         this.entities.set(p.id, ent);
       }
@@ -354,9 +358,11 @@ export class RemoteEntitiesManager {
     const renderTime = estimatedServerTime - FFA_CONFIG.INTERPOLATION_DELAY_MS;
     this.tmpCamRight.setFromMatrixColumn(camera.matrixWorld, 0).normalize();
     const camPos = camera.position;
-    const damp10 = Math.min(1, dt * 10);
-    const damp14 = Math.min(1, dt * 14);
-    const damp18 = Math.min(1, dt * 18);
+    const damp10 = 1 - Math.exp(-10 * dt);
+    const damp14 = 1 - Math.exp(-14 * dt);
+    const damp18 = 1 - Math.exp(-18 * dt);
+    const posSmooth = 1 - Math.exp(-26 * dt);
+    const yawSmooth = 1 - Math.exp(-22 * dt);
 
     for (const ent of this.entities.values()) {
       const rig = ent.rig;
@@ -394,6 +400,7 @@ export class RemoteEntitiesManager {
       let z = next.z;
       let yaw = next.yaw;
       let pitch = next.pitch;
+      let snapVisual = prev.alive !== next.alive;
 
       if (renderTime <= prev.time) {
         x = prev.x;
@@ -410,6 +417,7 @@ export class RemoteEntitiesManager {
           z = next.z;
           yaw = next.yaw;
           pitch = next.pitch;
+          snapVisual = true;
         } else {
           x = THREE.MathUtils.lerp(prev.x, next.x, alpha);
           y = THREE.MathUtils.lerp(prev.y, next.y, alpha);
@@ -417,7 +425,38 @@ export class RemoteEntitiesManager {
           yaw = this.lerpAngle(prev.yaw, next.yaw, alpha);
           pitch = THREE.MathUtils.lerp(prev.pitch, next.pitch, alpha);
         }
+      } else if (renderTime > next.time && samples.length >= 2 && next.alive) {
+        // Gentle bounded micro-extrapolation (up to 65ms) prevents micro-stutter on late packets
+        const sPrev = samples[samples.length - 2];
+        const spanSec = (next.time - sPrev.time) / 1000;
+        const extrapSec = Math.min(0.065, (renderTime - next.time) / 1000);
+        if (spanSec > 0.01 && spanSec < 0.25 && sPrev.alive) {
+          const stepDist = Math.hypot(next.x - sPrev.x, next.y - sPrev.y, next.z - sPrev.z);
+          if (stepDist < 3.2) {
+            const ratio = extrapSec / spanSec;
+            x = next.x + (next.x - sPrev.x) * ratio;
+            y = next.y + (next.y - sPrev.y) * ratio;
+            z = next.z + (next.z - sPrev.z) * ratio;
+          }
+        }
       }
+
+      const wasDead = !ent.lastAlive;
+      const deltaToTarget = Math.hypot(x - ent.renderPos.x, y - ent.renderPos.y, z - ent.renderPos.z);
+      if (snapVisual || deltaToTarget > 3.2 || wasDead !== !next.alive) {
+        ent.renderPos.set(x, y, z);
+        ent.renderYaw = yaw;
+      } else {
+        ent.renderPos.x += (x - ent.renderPos.x) * posSmooth;
+        ent.renderPos.y += (y - ent.renderPos.y) * posSmooth;
+        ent.renderPos.z += (z - ent.renderPos.z) * posSmooth;
+        ent.renderYaw = this.lerpAngle(ent.renderYaw, yaw, yawSmooth);
+      }
+
+      x = ent.renderPos.x;
+      y = ent.renderPos.y;
+      z = ent.renderPos.z;
+      yaw = ent.renderYaw;
 
       const dx = x - ent.lastPos.x;
       const dy = y - ent.lastPos.y;
@@ -442,7 +481,6 @@ export class RemoteEntitiesManager {
       ent.smoothStrafeSpeed = THREE.MathUtils.lerp(ent.smoothStrafeSpeed, instStrafe, damp14);
       ent.smoothVy = THREE.MathUtils.lerp(ent.smoothVy, rawVy, damp14);
 
-      const wasDead = !ent.lastAlive;
       ent.lastPos.set(x, y, z);
       ent.lastAlive = next.alive;
       ent.lastCrouching = next.crouching;
@@ -691,13 +729,13 @@ export class RemoteEntitiesManager {
         lKneeRx = rising ? -1.18 : -0.52;
         rHipRx = rising ? -0.22 : -0.14;
         rKneeRx = rising ? -0.78 : -0.35;
-      } else if (horizSpeed > 0.45) {
+      } else if (horizSpeed > 0.35) {
         // Natural multi-directional bipedal gait with realistic knee flexion + hip bounce!
-        const moveSign = ent.smoothFwdSpeed >= -0.45 ? 1 : -1;
-        const cycleRate = next.crouching ? 1.85 : next.sprinting ? 1.85 : 2.05;
-        ent.walkCycle += dt * Math.min(horizSpeed, 11.5) * cycleRate * moveSign;
+        const moveSign = ent.smoothFwdSpeed >= -0.4 ? 1 : -1;
+        const cycleRate = next.crouching ? 1.95 : next.sprinting ? 1.95 : 2.15;
+        ent.walkCycle += dt * Math.min(horizSpeed, 10.5) * cycleRate * moveSign;
 
-        const speedFactor = THREE.MathUtils.clamp(horizSpeed / 7.5, 0.25, 1.2);
+        const speedFactor = THREE.MathUtils.clamp(horizSpeed / 6.5, 0.25, 1.2);
         const strideAmp = (next.crouching ? 0.46 : next.sprinting ? 0.78 : 0.56) * Math.min(1.1, speedFactor);
         const kneeAmp = next.crouching ? 0.7 : next.sprinting ? 1.05 : 0.78;
 

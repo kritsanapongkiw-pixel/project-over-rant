@@ -3940,10 +3940,10 @@ export class GameRoomDO extends DurableObject<Env> {
         (bot.bloodlustUntil > now ? 1.15 : 1.0);
       let moveX = 0;
       let moveZ = 0;
-      let speed = 5.6 * wDef.moveSpeedMult * slowMult * buffMult;
+      let speed = 5.0 * wDef.moveSpeedMult * slowMult * buffMult;
 
       if (bot.botState === 'PATROL' || bot.botState === 'TAKE_COVER') {
-        speed = (bot.botState === 'TAKE_COVER' ? 6.5 : 5.6) * wDef.moveSpeedMult * slowMult * buffMult;
+        speed = (bot.botState === 'TAKE_COVER' ? 5.9 : 5.0) * wDef.moveSpeedMult * slowMult * buffMult;
 
         // Opportunistic Energy Orb / Medkit / Armor Pack seeking!
         const pickupTarget = this.findBotPickupTarget(bot, now);
