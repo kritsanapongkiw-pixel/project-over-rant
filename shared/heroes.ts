@@ -41,7 +41,7 @@ export const HERO_ORDER: HeroId[] = ['vanguard', 'aegis', 'spectre', 'pulse', 's
 export const HEROES: Record<HeroId, HeroDef> = {
   vanguard: {
     id: 'vanguard',
-    name: 'VANGUARD',
+    name: 'GAYGUARD',
     role: 'จู่โจมความเร็วสูง',
     roleShort: 'จู่โจม',
     difficulty: 'เล่นง่าย',
@@ -106,7 +106,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
   },
   aegis: {
     id: 'aegis',
-    name: 'AEGIS',
+    name: 'ROIDRAGE',
     role: 'แทงค์ / สวนกลับ',
     roleShort: 'แทงค์',
     difficulty: 'เล่นง่าย',
@@ -236,7 +236,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
   },
   pulse: {
     id: 'pulse',
-    name: 'PULSE',
+    name: 'PORNHUB',
     role: 'สอดแนม / สไนเปอร์เวหา',
     roleShort: 'สอดแนม',
     difficulty: 'ปานกลาง',
@@ -258,7 +258,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
         keyLabel: 'Q',
         name: 'ลูกดอกโซนาร์วิเคราะห์จุดอ่อน',
         hudLabel: 'โซนาร์',
-        shortDesc: 'ส่งคลื่นสแกนทุก 1.5 วิ (6 วิ, รัศมี 18 ม.) เผยตำแหน่งศัตรูทะลุกำแพง และติดสถานะจุดอ่อน โดน Pulse ยิงแรงขึ้น +12%!',
+        shortDesc: 'ส่งคลื่นสแกนทุก 1.5 วิ (6 วิ, รัศมี 18 ม.) เผยตำแหน่งศัตรูทะลุกำแพง และติดสถานะจุดอ่อน โดน PORNHUB ยิงแรงขึ้น +12%!',
         tip: 'ยิงโซนาร์ก่อนเปิดอัลติเรลกัน ยิงโดนเป้าที่ติดสแกนจะคืนกระสุนให้!',
         cooldownSec: 14,
         maxCharges: 1,
@@ -270,7 +270,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
         name: 'ระเบิดคลื่น EMP รีชาร์จ',
         hudLabel: 'EMP',
         shortDesc: 'รัศมี 6 ม. ทำลายโล่/ป้อม/ควัน + ใบ้ 4 วิ • หากทำลายอุปกรณ์หรือเจาะเกราะศัตรูได้ ลดคูลดาวน์ [E] ทันที 4 วิ และได้ Ult +8%!',
-        tip: 'ปาใส่โล่ Aegis หรือป้อม Spark เพื่อรีคูลดาวน์และปั่นอัลติไวสุดๆ',
+        tip: 'ปาใส่โล่ ROIDRAGE หรือป้อม S\'TANN เพื่อรีคูลดาวน์และปั่นอัลติไวสุดๆ',
         cooldownSec: 16,
         maxCharges: 1,
         icon: '⚡'
@@ -301,7 +301,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
   },
   spark: {
     id: 'spark',
-    name: 'SPARK',
+    name: "S'TANN",
     role: 'วิศวกร / กับดักเลเซอร์',
     roleShort: 'วิศวกร',
     difficulty: 'ปานกลาง',
@@ -314,7 +314,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
     badgeIcon: '⚙',
     passive: {
       name: 'ช่างสนามอัจฉริยะ (Field Engineer)',
-      shortDesc: 'มองเห็นกับระเบิด/ป้อมศัตรูทะลุกำแพงระยะ 14 ม. • เมื่ออยู่ใกล้ป้อมตัวเอง (8 ม.) ป้อมยิงไวขึ้นและ Spark รีโหลดไว +20%',
+      shortDesc: "มองเห็นกับระเบิด/ป้อมศัตรูทะลุกำแพงระยะ 14 ม. • เมื่ออยู่ใกล้ป้อมตัวเอง (8 ม.) ป้อมยิงไวขึ้นและ S'TANN รีโหลดไว +20%",
       icon: '⚙'
     },
     skills: {
