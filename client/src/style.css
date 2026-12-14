@@ -1517,8 +1517,8 @@ kbd {
 /* TAB 1: CLEAN 2-COLUMN PLAY STAGE */
 .play-split {
   display: grid;
-  grid-template-columns: 350px 1fr;
-  gap: 20px;
+  grid-template-columns: 396px 1fr;
+  gap: 18px;
   align-items: stretch;
   height: 100%;
 }
@@ -1650,21 +1650,23 @@ kbd {
   display: block;
 }
 .hc-name-bar {
-  padding: 4px 5px;
+  padding: 5px 4px;
+  min-height: 32px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  background: rgba(7, 11, 20, 0.92);
+  justify-content: center;
+  background: rgba(7, 11, 20, 0.94);
 }
 .hc-name {
   font-family: var(--font-display);
   font-size: 10.5px;
   font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
   color: #ffffff;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  word-break: break-word;
 }
 .hc-role {
   display: none;
